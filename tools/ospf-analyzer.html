@@ -998,3 +998,690 @@
             }
           }
         }
+      }
+
+      // Build bidirectional pair audit for all P2P links
+      const pairMap = new Map();
+      for (const edge of directedEdges) {
+        const key = [edge.from, edge.to].sort().join("<->");
+        if (!pairMap.has(key)) {
+          pairMap.set(key, {
+            a: edge.from,
+            b: edge.to,
+            aToB: [],
+            bToA: []
+          });
+        }
+        const entry = pairMap.get(key);
+        if (edge.from === entry.a && edge.to === entry.b) {
+          entry.aToB.push(edge);
+        } else {
+          entry.bToA.push(edge);
+        }
+      }
+
+      const pairAudits = [];
+      for (const [, pair] of pairMap.entries()) {
+        // Match parallel links or primary link per direction
+        const maxLinks = Math.max(pair.aToB.length, pair.bToA.length);
+        for (let i = 0; i < maxLinks; i++) {
+          const fwd = pair.aToB[i] || null;
+          const rev = pair.bToA[i] || null;
+          let status = "OK";
+          let issue = "Symmetric bidirectional adjacency";
+
+          if (fwd && !rev) {
+            status = "ONEWAY";
+            issue = `${pair.a} advertises neighbor ${pair.b}, but ${pair.b} has no reciprocal Type-1 P2P link (check MTU / EXSTART / area mismatch).`;
+          } else if (!fwd && rev) {
+            status = "ONEWAY";
+            issue = `${pair.b} advertises neighbor ${pair.a}, but ${pair.a} has no reciprocal Type-1 P2P link.`;
+          } else if (fwd && rev && fwd.cost !== rev.cost) {
+            status = "ASYM";
+            issue = `Asymmetric OSPF metric (${fwd.cost} vs ${rev.cost}). Return traffic may take a different path and break stateful inspection.`;
+          }
+
+          pairAudits.push({
+            a: pair.a,
+            b: pair.b,
+            fwd,
+            rev,
+            status,
+            issue
+          });
+        }
+      }
+
+      return { routers, links: directedEdges, pairAudits, vendor };
+    }
+
+    /**
+     * Client-side Dijkstra ECMP fallback / enrichment so graph works immediately
+     * even before or alongside the Render API call.
+     */
+    function computeLocalEcmpPaths(topology, targetPrefix) {
+      const cleanTarget = targetPrefix.split("/")[0].trim();
+      const routerIds = Object.keys(topology.routers);
+      if (!routerIds.length || !cleanTarget) return [];
+
+      // Assume lowest Router ID or first router in LSDB as source root
+      const source = routerIds[0];
+
+      // Find all destination routers advertising the target stub prefix
+      const destinations = [];
+      for (const rid of routerIds) {
+        for (const stub of topology.routers[rid].stubs) {
+          if (stub.prefix === cleanTarget) {
+            destinations.push({ rid, stubCost: stub.cost || 0 });
+          }
+        }
+      }
+      if (!destinations.length) return [];
+
+      // Dijkstra with multi-parent tracking for ECMP
+      const dist = {};
+      const parents = {};
+      const visited = new Set();
+
+      for (const rid of routerIds) {
+        dist[rid] = Infinity;
+        parents[rid] = [];
+      }
+      dist[source] = 0;
+
+      while (visited.size < routerIds.length) {
+        let u = null;
+        let best = Infinity;
+        for (const rid of routerIds) {
+          if (!visited.has(rid) && dist[rid] < best) {
+            best = dist[rid];
+            u = rid;
+          }
+        }
+        if (u === null) break;
+        visited.add(u);
+
+        for (const edge of topology.routers[u].neighbors) {
+          // Only traverse bidirectionally verified links per RFC 2328 two-way check
+          const hasReverse = (topology.routers[edge.to]?.neighbors || []).some(n => n.to === u);
+          if (!hasReverse) continue;
+
+          const alt = dist[u] + edge.cost;
+          if (alt < dist[edge.to]) {
+            dist[edge.to] = alt;
+            parents[edge.to] = [{ node: u, cost: edge.cost }];
+          } else if (alt === dist[edge.to]) {
+            parents[edge.to].push({ node: u, cost: edge.cost });
+          }
+        }
+      }
+
+      // Backtrack all ECMP paths
+      let globalMinCost = Infinity;
+      const candidatePaths = [];
+
+      function backtrack(curr, path, totalCost) {
+        if (curr === source) {
+          candidatePaths.push({ nodes: [...path].reverse(), cost: totalCost });
+          return;
+        }
+        for (const p of parents[curr]) {
+          if (!path.includes(p.node)) {
+            path.push(p.node);
+            backtrack(p.node, path, totalCost + p.cost);
+            path.pop();
+          }
+        }
+      }
+
+      for (const dest of destinations) {
+        if (dist[dest.rid] < Infinity) {
+          const total = dist[dest.rid] + dest.stubCost;
+          if (total <= globalMinCost) {
+            if (total < globalMinCost) {
+              globalMinCost = total;
+              candidatePaths.length = 0;
+            }
+            backtrack(dest.rid, [dest.rid], dest.stubCost);
+          }
+        }
+      }
+
+      return candidatePaths;
+    }
+
+    /**
+     * Extract path node sequences from either the Render API JSON response or local SPF
+     */
+    function extractActivePaths(apiData) {
+      const paths = [];
+      if (apiData && typeof apiData === "object") {
+        const rawList = Array.isArray(apiData)
+          ? apiData
+          : apiData.paths || apiData.ecmp_paths || apiData.routes || [];
+
+        for (const item of rawList) {
+          if (Array.isArray(item)) {
+            paths.push({ nodes: item.map(String), cost: null });
+          } else if (item && Array.isArray(item.path)) {
+            paths.push({ nodes: item.path.map(String), cost: item.cost ?? item.metric ?? null });
+          } else if (item && Array.isArray(item.hops)) {
+            paths.push({ nodes: item.hops.map(String), cost: item.cost ?? item.metric ?? null });
+          }
+        }
+      }
+      if (paths.length > 0) return paths;
+      return computeLocalEcmpPaths(parsedTopology, prefixEl.value);
+    }
+
+    function handleLsdbInput() {
+      updateCharCount();
+      parsedTopology = parseOspfLsdb(lsdbEl.value);
+      apiPaths = computeLocalEcmpPaths(parsedTopology, prefixEl.value);
+      renderAuditUI();
+      renderSvgGraph();
+    }
+
+    function setAuditFilter(filter, btn) {
+      auditFilter = filter;
+      document.querySelectorAll(".audit-controls .ghost-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderAuditUI();
+    }
+
+    function toggleShowAllLinks() {
+      showAllLinks = !showAllLinks;
+      const btn = document.getElementById("toggleAllLinksBtn");
+      btn.classList.toggle("active", showAllLinks);
+      renderSvgGraph();
+    }
+
+    function renderAuditUI() {
+      const routerCount = Object.keys(parsedTopology.routers).length;
+      const asymCount = parsedTopology.pairAudits.filter(p => p.status === "ASYM").length;
+      const oneWayCount = parsedTopology.pairAudits.filter(p => p.status === "ONEWAY").length;
+      const totalIssues = asymCount + oneWayCount;
+
+      document.getElementById("kpiRouters").textContent = routerCount;
+      document.getElementById("kpiVendor").textContent = routerCount ? parsedTopology.vendor : "Awaiting LSDB dump";
+      document.getElementById("kpiAsym").textContent = asymCount;
+      document.getElementById("kpiOneWay").textContent = oneWayCount;
+
+      document.getElementById("kpiPaths").textContent = apiPaths.length ? `${apiPaths.length} ECMP` : (routerCount ? "0" : "—");
+      if (apiPaths.length && apiPaths[0].cost !== null) {
+        document.getElementById("kpiBestCost").textContent = `Best SPF Metric: ${apiPaths[0].cost}`;
+      } else {
+        document.getElementById("kpiBestCost").textContent = routerCount ? "Verify prefix in LSDB" : "Run analysis to trace";
+      }
+
+      const auditBadge = document.getElementById("auditBadge");
+      if (totalIssues > 0) {
+        auditBadge.className = "status-badge warn";
+        auditBadge.textContent = `${totalIssues} Issue${totalIssues > 1 ? "s" : ""} Found`;
+      } else if (parsedTopology.pairAudits.length > 0) {
+        auditBadge.className = "status-badge success";
+        auditBadge.textContent = "All Links Healthy";
+      } else {
+        auditBadge.className = "status-badge";
+        auditBadge.textContent = "0 Findings";
+      }
+
+      const tbody = document.getElementById("auditTableBody");
+      const filtered = parsedTopology.pairAudits.filter(item => {
+        if (auditFilter === "ISSUES") return item.status !== "OK";
+        if (auditFilter === "ASYM") return item.status === "ASYM";
+        if (auditFilter === "ONEWAY") return item.status === "ONEWAY";
+        return true;
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" style="color: var(--text-muted); text-align: center; padding: 20px;">
+              ${routerCount ? "No links match the selected filter." : "No Type-1 Router LSAs parsed yet."}
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(item => {
+        const badge =
+          item.status === "ONEWAY"
+            ? `<span class="sev-pill sev-crit">One-Way</span>`
+            : item.status === "ASYM"
+            ? `<span class="sev-pill sev-warn">Asymmetric</span>`
+            : `<span class="sev-pill sev-ok">Healthy</span>`;
+
+        const fwdCost = item.fwd ? item.fwd.cost : `<span style="color:var(--accent-rose);">MISSING</span>`;
+        const revCost = item.rev ? item.rev.cost : `<span style="color:var(--accent-rose);">MISSING</span>`;
+        const ifInfo = `${item.fwd?.ifAddr || "—"} / ${item.rev?.ifAddr || "—"}`;
+
+        return `
+          <tr>
+            <td>${badge}</td>
+            <td style="color: var(--text-primary); font-weight: 600;">${item.a} &harr; ${item.b}</td>
+            <td>${fwdCost}</td>
+            <td>${revCost}</td>
+            <td style="color: var(--text-secondary);">${ifInfo}</td>
+            <td style="font-family: var(--font-sans); color: var(--text-secondary);">${item.issue}</td>
+          </tr>`;
+      }).join("");
+    }
+
+    function renderSvgGraph() {
+      const stage = document.getElementById("svgStage");
+      const routerIds = Object.keys(parsedTopology.routers);
+
+      if (!routerIds.length) {
+        stage.innerHTML = `
+          <div class="svg-empty">
+            Load the <strong>ECMP + Asym Sample</strong> or paste an OSPF Type-1 Router LSDB to render the interactive topology graph and highlight equal-cost multipath routes.
+          </div>`;
+        return;
+      }
+
+      // Compute layered X/Y coordinates via BFS depth from source router
+      const source = apiPaths[0]?.nodes?.[0] || routerIds[0];
+      const depth = { [source]: 0 };
+      const queue = [source];
+
+      while (queue.length) {
+        const curr = queue.shift();
+        const neighbors = parsedTopology.routers[curr]?.neighbors || [];
+        for (const n of neighbors) {
+          if (depth[n.to] === undefined && parsedTopology.routers[n.to]) {
+            depth[n.to] = depth[curr] + 1;
+            queue.push(n.to);
+          }
+        }
+      }
+
+      // Assign disconnected routers to rightmost column
+      const maxAssigned = Math.max(0, ...Object.values(depth));
+      for (const rid of routerIds) {
+        if (depth[rid] === undefined) {
+          depth[rid] = maxAssigned + 1;
+        }
+      }
+
+      const layers = {};
+      for (const rid of routerIds) {
+        const d = depth[rid];
+        if (!layers[d]) layers[d] = [];
+        layers[d].push(rid);
+      }
+
+      const layerKeys = Object.keys(layers).map(Number).sort((a, b) => a - b);
+      const maxPerLayer = Math.max(...layerKeys.map(k => layers[k].length));
+
+      const width = Math.max(760, layerKeys.length * 220 + 120);
+      const height = Math.max(320, maxPerLayer * 115 + 90);
+
+      const coords = {};
+      layerKeys.forEach((lk, colIdx) => {
+        const group = layers[lk];
+        const x = layerKeys.length === 1
+          ? width / 2
+          : 110 + (colIdx * (width - 220)) / (layerKeys.length - 1);
+
+        group.forEach((rid, rowIdx) => {
+          const y = group.length === 1
+            ? height / 2
+            : 75 + (rowIdx * (height - 150)) / (group.length - 1);
+          coords[rid] = { x, y };
+        });
+      });
+
+      // Build set of active ECMP directed/undirected edges
+      const activeEdgeKeys = new Set();
+      const activeNodes = new Set();
+      const destNodes = new Set();
+
+      for (const p of apiPaths) {
+        if (p.nodes.length) destNodes.add(p.nodes[p.nodes.length - 1]);
+        for (let i = 0; i < p.nodes.length; i++) {
+          activeNodes.add(p.nodes[i]);
+          if (i < p.nodes.length - 1) {
+            activeEdgeKeys.add(`${p.nodes[i]}->${p.nodes[i + 1]}`);
+            activeEdgeKeys.add([p.nodes[i], p.nodes[i + 1]].sort().join("<->"));
+          }
+        }
+      }
+
+      let edgesSvg = "";
+      parsedTopology.pairAudits.forEach((pair, idx) => {
+        const p1 = coords[pair.a];
+        const p2 = coords[pair.b];
+        if (!p1 || !p2) return;
+
+        const pairKey = [pair.a, pair.b].sort().join("<->");
+        const isActive = activeEdgeKeys.has(pairKey);
+
+        if (!showAllLinks && !isActive && pair.status === "OK") return;
+
+        let stroke = "#334155";
+        let strokeWidth = 2;
+        let dash = "";
+
+        if (pair.status === "ONEWAY") {
+          stroke = "#f43f5e";
+          strokeWidth = 2.6;
+          dash = `stroke-dasharray="6 4"`;
+        } else if (isActive && pair.status === "ASYM") {
+          stroke = "#f59e0b";
+          strokeWidth = 3.5;
+        } else if (isActive) {
+          stroke = "#10b981";
+          strokeWidth = 3.5;
+        } else if (pair.status === "ASYM") {
+          stroke = "#f59e0b";
+          strokeWidth = 2.4;
+        }
+
+        // Slight curve offset if multiple links exist between same pair
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const norm = Math.hypot(dx, dy) || 1;
+        const offset = (idx % 2 === 0 ? 1 : -1) * 14;
+        const cx = (p1.x + p2.x) / 2 - (dy / norm) * offset;
+        const cy = (p1.y + p2.y) / 2 + (dx / norm) * offset;
+
+        const fwdLabel = pair.fwd ? pair.fwd.cost : "×";
+        const revLabel = pair.rev ? pair.rev.cost : "×";
+        const costText = fwdLabel === revLabel ? `cost ${fwdLabel}` : `${fwdLabel} / ${revLabel}`;
+
+        edgesSvg += `
+          <g>
+            <path d="M ${p1.x} ${p1.y} Q ${cx} ${cy} ${p2.x} ${p2.y}"
+                  fill="none" stroke="${stroke}" stroke-width="${strokeWidth}" ${dash} />
+            <rect x="${cx - 34}" y="${cy - 11}" width="68" height="20" rx="5"
+                  fill="#090e1a" stroke="${stroke}" stroke-width="1" />
+            <text x="${cx}" y="${cy + 3}" text-anchor="middle"
+                  fill="#f8fafc" font-family="monospace" font-size="10.5" font-weight="600">
+              ${costText}
+            </text>
+          </g>`;
+      });
+
+      let nodesSvg = "";
+      for (const rid of routerIds) {
+        const { x, y } = coords[rid];
+        const isSrc = rid === source && apiPaths.length > 0;
+        const isDst = destNodes.has(rid);
+        const isOnPath = activeNodes.has(rid);
+
+        let ringColor = "#475569";
+        let badgeTag = "";
+        if (isSrc) {
+          ringColor = "#06b6d4";
+          badgeTag = "SRC";
+        } else if (isDst) {
+          ringColor = "#10b981";
+          badgeTag = "DST";
+        } else if (isOnPath) {
+          ringColor = "#10b981";
+          badgeTag = "ECMP";
+        }
+
+        nodesSvg += `
+          <g style="cursor: pointer;" onclick="inspectRouter('${rid}')">
+            <circle cx="${x}" cy="${y}" r="28" fill="#0f172a" stroke="${ringColor}" stroke-width="3" />
+            <circle cx="${x}" cy="${y}" r="22" fill="rgba(16, 185, 129, 0.08)" />
+            <text x="${x}" y="${y + 4}" text-anchor="middle" fill="#f8fafc"
+                  font-family="monospace" font-size="11" font-weight="700">
+              ${rid}
+            </text>
+            ${
+              badgeTag
+                ? `<rect x="${x - 20}" y="${y - 42}" width="40" height="15" rx="4" fill="${ringColor}" />
+                   <text x="${x}" y="${y - 31}" text-anchor="middle" fill="#041019"
+                         font-family="monospace" font-size="9.5" font-weight="800">${badgeTag}</text>`
+                : ""
+            }
+          </g>`;
+      }
+
+      stage.innerHTML = `
+        <svg id="ospfSvg" viewBox="0 0 ${width} ${height}" width="100%" height="${Math.min(440, height)}" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(148,163,184,0.06)" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#grid)" />
+          ${edgesSvg}
+          ${nodesSvg}
+        </svg>`;
+    }
+
+    function inspectRouter(rid) {
+      const r = parsedTopology.routers[rid];
+      const box = document.getElementById("nodeInspector");
+      if (!r) return;
+
+      const stubs = r.stubs.map(s => `${s.prefix}${s.mask ? "/" + s.mask : ""} (cost ${s.cost})`).join(", ") || "None";
+      const nbrs = r.neighbors.map(n => `${n.to} [if ${n.ifAddr}, cost ${n.cost}]`).join(", ") || "None";
+
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="color: var(--accent-cyan);">Router LSA Inspector: ${rid}</strong>
+          <span>Age: ${r.age ?? "?"}s | Seq: ${r.seq}</span>
+        </div>
+        <div><strong>P2P Neighbors:</strong> ${nbrs}</div>
+        <div><strong>Stub / Transit Links:</strong> ${stubs}</div>
+      `;
+      box.classList.add("visible");
+    }
+
+    function exportSvg() {
+      const svg = document.getElementById("ospfSvg");
+      if (!svg) return;
+      const serializer = new XMLSerializer();
+      const source = serializer.serializeToString(svg);
+      const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ospf-topology-${prefixEl.value.trim() || "graph"}.svg`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function loadSample() {
+      prefixEl.value = "10.10.10.0";
+      lsdbEl.value = `            OSPF Router with ID (1.1.1.1) (Process ID 1)
+
+                Router Link States (Area 0)
+
+  LS age: 310
+  Options: (No TOS-capability, DC)
+  LS Type: Router Links
+  Link State ID: 1.1.1.1
+  Advertising Router: 1.1.1.1
+  LS Seq Number: 8000000A
+  Checksum: 0x51A2
+  Length: 60
+  Number of Links: 2
+
+    Link connected to: another Router (point-to-point)
+     (Link ID) Neighboring Router ID: 2.2.2.2
+     (Link Data) Router Interface address: 192.168.12.1
+      Number of MTID metrics: 0
+       TOS 0 Metrics: 10
+
+    Link connected to: another Router (point-to-point)
+     (Link ID) Neighboring Router ID: 3.3.3.3
+     (Link Data) Router Interface address: 192.168.13.1
+      Number of MTID metrics: 0
+       TOS 0 Metrics: 10
+
+  LS age: 295
+  Options: (No TOS-capability, DC)
+  LS Type: Router Links
+  Link State ID: 2.2.2.2
+  Advertising Router: 2.2.2.2
+  LS Seq Number: 80000008
+  Checksum: 0x7B19
+  Length: 60
+  Number of Links: 2
+
+    Link connected to: another Router (point-to-point)
+     (Link ID) Neighboring Router ID: 1.1.1.1
+     (Link Data) Router Interface address: 192.168.12.2
+      Number of MTID metrics: 0
+       TOS 0 Metrics: 10
+
+    Link connected to: another Router (point-to-point)
+     (Link ID) Neighboring Router ID: 4.4.4.4
+     (Link Data) Router Interface address: 192.168.24.1
+      Number of MTID metrics: 0
+       TOS 0 Metrics: 20
+
+  LS age: 402
+  Options: (No TOS-capability, DC)
+  LS Type: Router Links
+  Link State ID: 3.3.3.3
+  Advertising Router: 3.3.3.3
+  LS Seq Number: 8000000C
+  Checksum: 0x2D88
+  Length: 72
+  Number of Links: 3
+
+    Link connected to: another Router (point-to-point)
+     (Link ID) Neighboring Router ID: 1.1.1.1
+     (Link Data) Router Interface address: 192.168.13.2
+      Number of MTID metrics: 0
+       TOS 0 Metrics: 10
+
+    Link connected to: another Router (point-to-point)
+     (Link ID) Neighboring Router ID: 4.4.4.4
+     (Link Data) Router Interface address: 192.168.34.1
+      Number of MTID metrics: 0
+       TOS 0 Metrics: 20
+
+    Link connected to: another Router (point-to-point)
+     (Link ID) Neighboring Router ID: 5.5.5.5
+     (Link Data) Router Interface address: 192.168.35.1
+      Number of MTID metrics: 0
+       TOS 0 Metrics: 50
+
+  LS age: 278
+  Options: (No TOS-capability, DC)
+  LS Type: Router Links
+  Link State ID: 4.4.4.4
+  Advertising Router: 4.4.4.4
+  LS Seq Number: 80000009
+  Checksum: 0x8E41
+  Length: 72
+  Number of Links: 3
+
+    Link connected to: another Router (point-to-point)
+     (Link ID) Neighboring Router ID: 2.2.2.2
+     (Link Data) Router Interface address: 192.168.24.2
+      Number of MTID metrics: 0
+       TOS 0 Metrics: 20
+
+    Link connected to: another Router (point-to-point)
+     (Link ID) Neighboring Router ID: 3.3.3.3
+     (Link Data) Router Interface address: 192.168.34.2
+      Number of MTID metrics: 0
+       TOS 0 Metrics: 100
+
+    Link connected to: a Stub Network
+     (Link ID) Network/subnet number: 10.10.10.0
+     (Link Data) Network Mask: 255.255.255.0
+      Number of MTID metrics: 0
+       TOS 0 Metrics: 1`;
+
+      handleLsdbInput();
+      setStatus("success", "Sample Loaded (2 ECMP, 1 Asym, 1 One-Way)");
+    }
+
+    async function copyResult() {
+      const text = resultEl.textContent;
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        const copyBtn = document.getElementById("copyBtn");
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => (copyBtn.textContent = "Copy JSON"), 1600);
+      } catch (err) {
+        console.error("Clipboard copy failed:", err);
+      }
+    }
+
+    async function analyze() {
+      const prefix = prefixEl.value.trim();
+      const lsdb = lsdbEl.value;
+
+      // Always update local LSDB auditor and graph immediately
+      parsedTopology = parseOspfLsdb(lsdb);
+      apiPaths = computeLocalEcmpPaths(parsedTopology, prefix);
+      renderAuditUI();
+      renderSvgGraph();
+
+      if (!prefix || !lsdb.trim()) {
+        setStatus("error", "Missing Input");
+        resultEl.textContent = JSON.stringify(
+          { error: "Please provide both a target prefix and OSPF database text." },
+          null,
+          2
+        );
+        return;
+      }
+
+      analyzeBtn.disabled = true;
+      analyzeBtn.classList.add("loading");
+      btnLabel.textContent = "Analyzing...";
+      setStatus("running", "Querying Render API...");
+
+      try {
+        const formData = new FormData();
+
+        // important: prefix must be explicitly appended
+        formData.append("prefix", prefix);
+
+        const blob = new Blob([lsdb], { type: "text/plain" });
+        formData.append("file", blob, "lsdb.txt");
+
+        const response = await fetch(
+          "https://bytebabylabs-site.onrender.com/api/ospf/paths",
+          {
+            method: "POST",
+            body: formData
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          setStatus("error", `HTTP ${response.status}`);
+        } else {
+          setStatus("success", "200 OK");
+          apiPaths = extractActivePaths(data);
+          renderAuditUI();
+          renderSvgGraph();
+        }
+
+        resultEl.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        setStatus("warn", "API Unreachable (Local SPF Active)");
+        resultEl.textContent = JSON.stringify(
+          {
+            warning: "Render API could not be reached; displaying client-side SPF & LSDB audit results above.",
+            details: err.message,
+            local_ecmp_paths: apiPaths,
+            anomalies: parsedTopology.pairAudits.filter(a => a.status !== "OK")
+          },
+          null,
+          2
+        );
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.classList.remove("loading");
+        btnLabel.textContent = "Analyze SPF Paths & Audit LSDB";
+      }
+    }
+  </script>
+</body>
+</html>
