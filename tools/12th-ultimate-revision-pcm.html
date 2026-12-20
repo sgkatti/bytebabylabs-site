@@ -56,6 +56,17 @@
 @media(max-width:720px){.math-layout{grid-template-columns:1fr}.math-readouts{grid-template-columns:1fr 1fr}}
 @media print{.math-lab{display:none!important}}
 
+
+/* Exam Preparation Engine · Milestone 4 */
+.exam-engine{margin:30px 0;padding:clamp(16px,3vw,26px);border:1px solid #35506d;border-radius:22px;background:linear-gradient(145deg,#101f33,#0c1929)}
+.exam-engine h2{margin:0;font-size:clamp(24px,3vw,34px)}.exam-intro{color:var(--muted);max-width:850px;margin:6px 0 18px}
+.exam-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.exam-tab{border:1px solid var(--line);background:#0b1727;color:var(--muted);border-radius:10px;padding:9px 13px;cursor:pointer;font-weight:750}.exam-tab[aria-selected=true]{background:#17364c;color:#fff;border-color:var(--cyan)}
+.exam-layout{display:grid;grid-template-columns:minmax(220px,.75fr) minmax(0,1.25fr);gap:13px}.exam-card{background:#0a1726;border:1px solid #2a425c;border-radius:14px;padding:15px;min-width:0}.exam-card h3{margin:0 0 8px}.exam-field{display:block;color:#dce9f7;font-size:13px;margin:12px 0}.exam-field select{display:block;width:100%;margin-top:5px;background:#081421;color:var(--ink);border:1px solid #38516b;border-radius:9px;padding:10px}
+.exam-meta{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.exam-chip{display:inline-block;border:1px solid #3c5873;border-radius:999px;padding:4px 9px;color:#cde3f5;font-size:11px}.exam-question{font-size:17px;line-height:1.5;margin:12px 0}.exam-option{display:block;width:100%;text-align:left;margin:8px 0;padding:11px 12px;border:1px solid #35506d;border-radius:10px;background:#102137;color:var(--ink);cursor:pointer}.exam-option.selected{border-color:var(--cyan);background:#15334a}.exam-option:disabled{cursor:default;opacity:.92}.exam-option.right{border-color:var(--mint);background:#103128}.exam-option.wrong{border-color:#e88b8b;background:#351d29}
+.exam-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.exam-status{color:var(--muted);font-size:12px}.exam-feedback{border-left:3px solid var(--cyan);background:#10243a;border-radius:8px;padding:10px 12px;margin-top:11px;color:#dce9f7;font-size:13px}.exam-score-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.exam-score{background:#102137;border:1px solid #2b455f;border-radius:10px;padding:10px}.exam-score small{display:block;color:var(--muted)}.exam-score b{font-size:20px;color:var(--cyan)}.exam-history{padding:10px;border:1px solid #304860;border-radius:10px;margin:8px 0;background:#0a1726}.exam-history strong{color:var(--mint)}.exam-progress{height:7px;background:#1c2c41;border-radius:8px;overflow:hidden;margin:8px 0}.exam-progress span{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--mint))}
+@media(max-width:720px){.exam-layout{grid-template-columns:1fr}.exam-score-grid{grid-template-columns:1fr 1fr}}
+@media print{.exam-engine{display:none!important}}
+
 </style>
 </head>
 <body>
@@ -809,6 +820,134 @@ function updateVectors(){
 }
 ['ax','ay','az','bx','by','bz'].forEach(function(k){$('mv-'+k).addEventListener('input',updateVectors)});updateVectors();
 document.querySelectorAll('[data-math]').forEach(function(btn){btn.addEventListener('click',function(){var key=btn.dataset.math;document.querySelectorAll('[data-math]').forEach(function(x){x.setAttribute('aria-selected',String(x===btn))});['graphs','diff','integral','vectors'].forEach(function(k){$('math-'+k).classList.toggle('hidden',k!==key)})})});
+})();
+</script>
+
+<section class="exam-engine" id="exam-engine" aria-labelledby="exam-title">
+ <h2 id="exam-title">📝 Exam Preparation Engine</h2>
+ <p class="exam-intro">Practise by chapter, take timed objective mini-mocks and review your performance. Questions in this first release are original practice questions, not claimed as official CBSE or JEE Main previous-year questions.</p>
+ <nav class="exam-tabs" aria-label="Exam preparation tools">
+  <button class="exam-tab" data-exam-panel="chapter" aria-selected="true">Chapter practice</button>
+  <button class="exam-tab" data-exam-panel="cbse" aria-selected="false">CBSE mini mock</button>
+  <button class="exam-tab" data-exam-panel="jee" aria-selected="false">JEE Main mini mock</button>
+  <button class="exam-tab" data-exam-panel="history" aria-selected="false">My results</button>
+ </nav>
+ <div class="exam-panel" id="exam-chapter">
+  <div class="exam-layout">
+   <div class="exam-card">
+    <h3>Build a practice set</h3>
+    <label class="exam-field">Subject<select id="ep-subject"><option value="all">All PCM</option><option value="physics">Physics</option><option value="chemistry">Chemistry</option><option value="maths">Mathematics</option></select></label>
+    <label class="exam-field">Chapter<select id="ep-chapter"><option value="all">All chapters</option></select></label>
+    <label class="exam-field">Question level<select id="ep-level"><option value="all">All levels</option><option value="board">Board practice</option><option value="jee">JEE application</option></select></label>
+    <button class="btn" id="ep-start-practice">Start / reshuffle practice</button>
+    <p class="exam-status" id="ep-practice-count">30 original practice questions in the bank.</p>
+   </div>
+   <div class="exam-card">
+    <div class="exam-meta"><span class="exam-chip" id="ep-practice-subject">PCM</span><span class="exam-chip" id="ep-practice-level">Practice</span><span class="exam-chip" id="ep-practice-number">Question 0 / 0</span></div>
+    <div class="exam-question" id="ep-practice-question">Choose a subject or chapter and start a practice set.</div>
+    <div id="ep-practice-options"></div><div class="exam-feedback" id="ep-practice-feedback">Your explanation will appear here after you answer.</div>
+    <div class="exam-actions"><button class="btn" id="ep-practice-prev">← Previous</button><button class="btn" id="ep-practice-next">Next →</button></div>
+   </div>
+  </div>
+ </div>
+ <div class="exam-panel hidden" id="exam-cbse">
+  <div class="exam-layout">
+   <div class="exam-card"><h3>CBSE Objective Mini Mock</h3><p class="exam-status">15 original MCQs · 20 minutes · 1 mark each · no negative marking. This is an objective practice set, not a full-format CBSE paper.</p><div class="exam-meta"><span class="exam-chip">Board practice</span><span class="exam-chip">Physics · Chemistry · Mathematics</span></div><button class="btn" id="ep-start-cbse">Start 20-minute mock</button><p class="exam-status">Starting a new mock replaces the current in-progress attempt.</p></div>
+   <div class="exam-card"><h3>Mock instructions</h3><p class="exam-status">Select one option per question. You can move between questions and change answers until submission. The timer submits automatically when it reaches zero.</p><p class="exam-status">Scoring: +1 correct, 0 incorrect or unanswered.</p></div>
+  </div>
+ </div>
+ <div class="exam-panel hidden" id="exam-jee">
+  <div class="exam-layout">
+   <div class="exam-card"><h3>JEE Main Objective Mini Mock</h3><p class="exam-status">15 original MCQs · 60 minutes · +4 correct · −1 incorrect · 0 unanswered. Five questions per subject. This is a short practice mock, not a full JEE Main paper.</p><div class="exam-meta"><span class="exam-chip">JEE application</span><span class="exam-chip">Negative marking</span></div><button class="btn" id="ep-start-jee">Start 60-minute mock</button><p class="exam-status">Starting a new mock replaces the current in-progress attempt.</p></div>
+   <div class="exam-card"><h3>Mock instructions</h3><p class="exam-status">The timer runs while the test is open. Navigate using Previous and Next, and submit when finished. The timer submits automatically at zero.</p><p class="exam-status">Scoring: +4 correct, −1 incorrect, 0 unanswered.</p></div>
+  </div>
+ </div>
+ <div class="exam-panel hidden" id="exam-test">
+  <div class="exam-card">
+   <div class="exam-meta"><span class="exam-chip" id="ep-test-name">Mock test</span><span class="exam-chip" id="ep-test-progress">Question 1 / 15</span><span class="exam-chip" id="ep-test-timer">Time remaining: 20:00</span></div>
+   <div class="exam-progress"><span id="ep-test-bar" style="width:0%"></span></div>
+   <div class="exam-meta"><span class="exam-chip" id="ep-test-subject">Physics</span><span class="exam-chip" id="ep-test-chapter">Chapter</span></div>
+   <div class="exam-question" id="ep-test-question"></div><div id="ep-test-options"></div>
+   <div class="exam-actions"><button class="btn" id="ep-test-prev">← Previous</button><button class="btn" id="ep-test-next">Next →</button><button class="btn" id="ep-test-submit">Submit test</button></div>
+   <p class="exam-status" id="ep-test-status"></p>
+  </div>
+ </div>
+ <div class="exam-panel hidden" id="exam-result">
+  <div class="exam-card"><h3>Test result</h3><div class="exam-score-grid"><div class="exam-score"><small>Score</small><b id="ep-result-score">0</b></div><div class="exam-score"><small>Correct</small><b id="ep-result-correct">0</b></div><div class="exam-score"><small>Incorrect</small><b id="ep-result-wrong">0</b></div><div class="exam-score"><small>Unanswered</small><b id="ep-result-skip">0</b></div></div><div id="ep-result-breakdown"></div><div class="exam-actions"><button class="btn" id="ep-result-review">Review answers</button><button class="btn" id="ep-result-again">Back to test choices</button></div></div>
+ </div>
+ <div class="exam-panel hidden" id="exam-review"><div class="exam-card"><h3>Answer review</h3><div id="ep-review-list"></div><div class="exam-actions"><button class="btn" id="ep-review-back">Back to results</button></div></div></div>
+ <div class="exam-panel hidden" id="exam-history">
+  <div class="exam-card"><h3>Performance dashboard</h3><p class="exam-status">Results are stored in this browser only. Export a JSON backup before clearing browser data or changing devices.</p><div class="exam-score-grid"><div class="exam-score"><small>Tests completed</small><b id="ep-history-tests">0</b></div><div class="exam-score"><small>Questions attempted</small><b id="ep-history-attempts">0</b></div><div class="exam-score"><small>Correct answers</small><b id="ep-history-correct">0</b></div><div class="exam-score"><small>Overall accuracy</small><b id="ep-history-accuracy">0%</b></div></div><div id="ep-history-subjects"></div><h3 style="margin-top:18px">Recent attempts</h3><div id="ep-history-list"></div><div class="exam-actions"><button class="btn" id="ep-export">Export exam history JSON</button><label class="btn" for="ep-import" style="cursor:pointer">Import exam history JSON</label><input class="hidden" type="file" id="ep-import" accept="application/json"><button class="btn" id="ep-clear">Clear exam history</button></div></div>
+ </div>
+</section>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)},esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var bank=[
+{id:'ep01',s:'physics',c:'Electric Charges and Fields',l:'board',q:'Two point charges are separated by a distance r in vacuum. If the distance is doubled, the magnitude of the electrostatic force becomes:',o:['Four times','Twice','Half','One-fourth'],a:3,e:'By Coulomb’s law, F is proportional to 1/r². Doubling r makes the force one-fourth.'},
+{id:'ep02',s:'physics',c:'Electrostatic Potential and Capacitance',l:'jee',q:'A parallel-plate capacitor has capacitance C. If the plate separation is doubled while the area and medium remain unchanged, the new capacitance is:',o:['2C','C/2','4C','C'],a:1,e:'For a parallel-plate capacitor, C = εA/d. Doubling d halves C.'},
+{id:'ep03',s:'physics',c:'Current Electricity',l:'board',q:'A 6 Ω resistor is connected across an ideal 12 V battery. The current is:',o:['0.5 A','2 A','6 A','72 A'],a:1,e:'Ohm’s law gives I = V/R = 12/6 = 2 A.'},
+{id:'ep04',s:'physics',c:'Moving Charges and Magnetism',l:'jee',q:'A charged particle moves parallel to a uniform magnetic field. The magnetic force on it is:',o:['qvB','qvB/2','Zero','Infinite'],a:2,e:'F = |q|vB sinθ. For parallel motion θ = 0°, so the force is zero.'},
+{id:'ep05',s:'physics',c:'Electromagnetic Induction',l:'board',q:'According to Lenz’s law, the induced current is in a direction that:',o:['Always increases the magnetic flux','Opposes the change in magnetic flux producing it','Always opposes the original field','Is independent of flux change'],a:1,e:'Lenz’s law expresses conservation of energy: the induced effect opposes the change in magnetic flux.'},
+{id:'ep06',s:'physics',c:'Alternating Current',l:'jee',q:'For a sinusoidal AC voltage with peak value V₀, its rms value is:',o:['V₀','V₀/2','V₀/√2','√2 V₀'],a:2,e:'For a sinusoidal waveform, Vᵣₘₛ = V₀/√2.'},
+{id:'ep07',s:'physics',c:'Ray Optics and Optical Instruments',l:'board',q:'A convex lens has focal length 20 cm. Its power is:',o:['+5 D','−5 D','+0.2 D','−0.2 D'],a:0,e:'Power P = 1/f in metres = 1/0.20 = +5 dioptres for a converging lens.'},
+{id:'ep08',s:'physics',c:'Dual Nature of Radiation and Matter',l:'jee',q:'If the frequency of incident light is below the threshold frequency of a metal, increasing its intensity will:',o:['Cause photoemission','Increase maximum kinetic energy','Not cause photoemission','Lower the work function'],a:2,e:'Photoemission requires frequency at or above the threshold frequency. Intensity cannot compensate for insufficient photon energy.'},
+{id:'ep09',s:'physics',c:'Atoms',l:'board',q:'In the Bohr model of hydrogen, the radius of the nth orbit is proportional to:',o:['n','1/n','n²','1/n²'],a:2,e:'For a hydrogen-like atom, rₙ is proportional to n²/Z. For hydrogen, Z = 1.'},
+{id:'ep10',s:'physics',c:'Semiconductor Electronics',l:'jee',q:'In a p-n junction diode under forward bias, the depletion layer width generally:',o:['Increases','Decreases','Remains unchanged','Becomes infinite'],a:1,e:'Forward bias reduces the potential barrier and narrows the depletion region.'},
+{id:'ec01',s:'chemistry',c:'Solutions',l:'board',q:'Which of the following is a colligative property?',o:['Viscosity','Surface tension','Elevation in boiling point','Colour'],a:2,e:'Colligative properties depend on the number of solute particles, not their chemical identity. Boiling-point elevation is one.'},
+{id:'ec02',s:'chemistry',c:'Electrochemistry',l:'jee',q:'For a galvanic cell, a positive standard cell potential indicates that the cell reaction as written is:',o:['Non-spontaneous under standard conditions','Spontaneous under standard conditions','At equilibrium','Impossible'],a:1,e:'A positive E°cell corresponds to negative ΔG° = −nFE°cell, indicating spontaneity under standard conditions.'},
+{id:'ec03',s:'chemistry',c:'Chemical Kinetics',l:'board',q:'For a first-order reaction, the half-life is:',o:['Directly proportional to initial concentration','Independent of initial concentration','Inversely proportional to k²','Always zero'],a:1,e:'For a first-order reaction, t₁/₂ = 0.693/k, independent of initial concentration.'},
+{id:'ec04',s:'chemistry',c:'d- and f-Block Elements',l:'jee',q:'The colour of many transition-metal ions is commonly associated with:',o:['s-s transitions','d-d electronic transitions','Nuclear transitions','Only ionic size'],a:1,e:'Partially filled d orbitals can allow d-d transitions that absorb visible light.'},
+{id:'ec05',s:'chemistry',c:'Coordination Compounds',l:'board',q:'The coordination number of cobalt in [Co(NH₃)₆]Cl₃ is:',o:['3','4','6','9'],a:2,e:'Six monodentate ammonia ligands are directly bonded to the central cobalt ion.'},
+{id:'ec06',s:'chemistry',c:'Haloalkanes and Haloarenes',l:'jee',q:'Which substrate is generally most favourable for an SN1 reaction, considering carbocation stability?',o:['Methyl chloride','Ethyl chloride','tert-Butyl chloride','Chloromethane'],a:2,e:'A tertiary carbocation is stabilised by alkyl groups, making tert-butyl chloride favourable for SN1 among these options.'},
+{id:'ec07',s:'chemistry',c:'Alcohols, Phenols and Ethers',l:'board',q:'Phenol is more acidic than ethanol mainly because:',o:['Phenoxide ion is resonance-stabilised','Ethanol has no O–H bond','Phenol is non-polar','Ethoxide ion is aromatic'],a:0,e:'The negative charge in phenoxide is delocalised over the aromatic ring, stabilising its conjugate base.'},
+{id:'ec08',s:'chemistry',c:'Aldehydes, Ketones and Carboxylic Acids',l:'jee',q:'Which compound gives a positive Tollens’ test under standard conditions?',o:['Propanone','Ethanal','Diethyl ether','Benzophenone'],a:1,e:'Aldehydes generally reduce Tollens’ reagent to metallic silver; ethanal is an aldehyde.'},
+{id:'ec09',s:'chemistry',c:'Amines',l:'board',q:'Aniline reacts with NaNO₂ and HCl at 273–278 K to form:',o:['Nitrobenzene','Benzenediazonium chloride','Benzamide','Phenol directly'],a:1,e:'Aromatic primary amines undergo diazotisation with nitrous acid generated in situ at 0–5 °C.'},
+{id:'ec10',s:'chemistry',c:'Biomolecules',l:'jee',q:'The linkage joining two amino acids in a peptide is a:',o:['Glycosidic linkage','Phosphodiester linkage','Peptide (amide) linkage','Hydrogen bond only'],a:2,e:'A peptide bond is an amide linkage formed between the carboxyl group of one amino acid and the amino group of another.'},
+{id:'em01',s:'maths',c:'Relations and Functions',l:'board',q:'If f(x) = 2x + 3, then f(−1) equals:',o:['−5','−1','1','5'],a:2,e:'Substitute x = −1: f(−1) = 2(−1) + 3 = 1.'},
+{id:'em02',s:'maths',c:'Inverse Trigonometric Functions',l:'jee',q:'The principal value of sin⁻¹(1/2) is:',o:['π/3','π/6','5π/6','−π/6'],a:1,e:'The principal range of sin⁻¹x is [−π/2, π/2], and sin(π/6) = 1/2.'},
+{id:'em03',s:'maths',c:'Matrices',l:'board',q:'If A is a square matrix and I is the identity matrix of the same order, then AI equals:',o:['A','I','A²','Zero matrix'],a:0,e:'The identity matrix is the multiplicative identity: AI = IA = A.'},
+{id:'em04',s:'maths',c:'Determinants',l:'jee',q:'The determinant of the matrix [[2, 1], [3, 4]] is:',o:['11','5','8','−5'],a:1,e:'For a 2×2 matrix, determinant = ad − bc = 2×4 − 1×3 = 5.'},
+{id:'em05',s:'maths',c:'Continuity and Differentiability',l:'board',q:'The derivative of x³ with respect to x is:',o:['x²','2x','3x²','3x'],a:2,e:'By the power rule, d(xⁿ)/dx = nxⁿ⁻¹; hence the derivative is 3x².'},
+{id:'em06',s:'maths',c:'Applications of Derivatives',l:'jee',q:'The function f(x) = x² has a stationary point at:',o:['x = −1','x = 0','x = 1','No stationary point'],a:1,e:'f′(x) = 2x. Setting f′(x) = 0 gives x = 0.'},
+{id:'em07',s:'maths',c:'Integrals',l:'board',q:'The value of ∫ 2x dx is:',o:['2x² + C','x² + C','x + C','2 + C'],a:1,e:'Using the power rule for integration, ∫2x dx = x² + C.'},
+{id:'em08',s:'maths',c:'Differential Equations',l:'jee',q:'The order of the differential equation d²y/dx² + 3 dy/dx + y = 0 is:',o:['0','1','2','3'],a:2,e:'The highest order derivative present is the second derivative, so the order is 2.'},
+{id:'em09',s:'maths',c:'Vectors',l:'board',q:'The dot product of two perpendicular non-zero vectors is:',o:['1','−1','0','Their product of magnitudes'],a:2,e:'A·B = |A||B|cosθ. For perpendicular vectors θ = 90°, so the dot product is zero.'},
+{id:'em10',s:'maths',c:'Probability',l:'jee',q:'If A and B are independent events, then P(A ∩ B) is:',o:['P(A) + P(B)','P(A)P(B)','P(A) − P(B)','P(A)/P(B)'],a:1,e:'For independent events, the probability of the intersection equals the product of the probabilities.'}
+];
+var storage='bbl-exam-engine-v1',history=[];try{var saved=JSON.parse(localStorage.getItem(storage)||'[]');if(Array.isArray(saved))history=saved}catch(e){}
+var practice=[],pi=0,test=null,timer=null,lastResult=null;
+function saveHistory(){try{localStorage.setItem(storage,JSON.stringify(history))}catch(e){alert('Browser storage is unavailable. Please export your results.')}} 
+function show(panel){document.querySelectorAll('[data-exam-panel]').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.examPanel===panel))});['chapter','cbse','jee','test','result','review','history'].forEach(function(k){$('exam-'+k).classList.toggle('hidden',k!==panel)});if(panel==='history')renderHistory()}
+function shuffle(arr){var a=arr.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function chapterOptions(){var subj=$('ep-subject').value,old=$('ep-chapter').value,items=Array.from(new Set(bank.filter(function(q){return subj==='all'||q.s===subj}).map(function(q){return q.c}))).sort();$('ep-chapter').innerHTML='<option value="all">All chapters</option>'+items.map(function(x){return '<option>'+esc(x)+'</option>'}).join('');if(items.indexOf(old)>=0)$('ep-chapter').value=old}
+$('ep-subject').onchange=chapterOptions;chapterOptions();
+function renderPractice(){var q=practice[pi];$('ep-practice-number').textContent=practice.length?'Question '+(pi+1)+' / '+practice.length:'Question 0 / 0';$('ep-practice-options').innerHTML='';if(!q){$('ep-practice-question').textContent='No questions match this filter. Choose another chapter or level.';$('ep-practice-feedback').textContent='';return}
+$('ep-practice-subject').textContent=q.s.toUpperCase();$('ep-practice-level').textContent=q.l==='jee'?'JEE application':'Board practice';$('ep-practice-question').textContent=q.q;
+q.o.forEach(function(opt,i){var b=document.createElement('button');b.className='exam-option';b.textContent=String.fromCharCode(65+i)+'. '+opt;b.onclick=function(){Array.from($('ep-practice-options').children).forEach(function(x){x.disabled=true});b.classList.add(i===q.a?'right':'wrong');Array.from($('ep-practice-options').children).forEach(function(x,j){if(j===q.a)x.classList.add('right')});$('ep-practice-feedback').textContent=(i===q.a?'Correct. ':'Not quite. ')+q.e};$('ep-practice-options').appendChild(b)});$('ep-practice-feedback').textContent=q.e? 'Answer and explanation appear after selecting an option.':''}
+function startPractice(){var s=$('ep-subject').value,c=$('ep-chapter').value,l=$('ep-level').value;practice=shuffle(bank.filter(function(q){return(s==='all'||q.s===s)&&(c==='all'||q.c===c)&&(l==='all'||q.l===l)}));pi=0;$('ep-practice-count').textContent=practice.length+' matching questions · original practice bank';renderPractice()}
+$('ep-start-practice').onclick=startPractice;$('ep-practice-prev').onclick=function(){if(practice.length){pi=(pi-1+practice.length)%practice.length;renderPractice()}};$('ep-practice-next').onclick=function(){if(practice.length){pi=(pi+1)%practice.length;renderPractice()}};startPractice();
+function updateTimer(){if(!test)return;var left=Math.max(0,Math.ceil((test.ends-Date.now())/1000));$('ep-test-timer').textContent='Time remaining: '+String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');if(left<=0)finishTest(true)}
+function renderTest(){var q=test.items[test.index];$('ep-test-name').textContent=test.kind==='cbse'?'CBSE Objective Mini Mock':'JEE Main Objective Mini Mock';$('ep-test-progress').textContent='Question '+(test.index+1)+' / '+test.items.length;$('ep-test-subject').textContent=q.s.toUpperCase();$('ep-test-chapter').textContent=q.c;$('ep-test-question').textContent=q.q;$('ep-test-bar').style.width=((test.index+1)/test.items.length*100)+'%';$('ep-test-options').innerHTML='';q.o.forEach(function(opt,i){var b=document.createElement('button');b.className='exam-option'+(test.answers[test.index]===i?' selected':'');b.textContent=String.fromCharCode(65+i)+'. '+opt;b.onclick=function(){test.answers[test.index]=i;renderTest()};$('ep-test-options').appendChild(b)});$('ep-test-status').textContent=test.answers.filter(function(x){return x!==null}).length+' answered · '+test.answers.filter(function(x){return x===null}).length+' unanswered'}
+function startTest(kind){if(timer)clearInterval(timer);var pool=bank.filter(function(q){return kind==='cbse'?q.l==='board':q.l==='jee'});var selected=[];['physics','chemistry','maths'].forEach(function(s){selected=selected.concat(shuffle(pool.filter(function(q){return q.s===s})).slice(0,5))});selected=shuffle(selected);test={kind:kind,items:selected,index:0,answers:selected.map(function(){return null}),ends:Date.now()+(kind==='cbse'?20:60)*60000,started:Date.now()};show('test');renderTest();updateTimer();timer=setInterval(updateTimer,500)}
+$('ep-start-cbse').onclick=function(){startTest('cbse')};$('ep-start-jee').onclick=function(){startTest('jee')};
+$('ep-test-prev').onclick=function(){if(test&&test.index>0){test.index--;renderTest()}};$('ep-test-next').onclick=function(){if(test&&test.index<test.items.length-1){test.index++;renderTest()}};
+function finishTest(auto){if(!test)return;if(timer)clearInterval(timer);timer=null;var correct=0,wrong=0,skip=0,subject={physics:{c:0,w:0,s:0},chemistry:{c:0,w:0,s:0},maths:{c:0,w:0,s:0}},score=0;
+test.items.forEach(function(q,i){var a=test.answers[i],bucket=subject[q.s];if(a===null){skip++;bucket.s++}else if(a===q.a){correct++;bucket.c++;score+=test.kind==='jee'?4:1}else{wrong++;bucket.w++;if(test.kind==='jee')score-=1}});
+var result={kind:test.kind,at:Date.now(),score:score,total:test.kind==='jee'?60:15,correct:correct,wrong:wrong,skip:skip,subject:subject,items:test.items.map(function(q,i){return{id:q.id,answer:test.answers[i]}}),duration:Math.round((Date.now()-test.started)/1000)};
+history.unshift(result);history=history.slice(0,100);saveHistory();lastResult=result;set('ep-result-score',score+(test.kind==='jee'?' / 60':' / 15'));set('ep-result-correct',correct);set('ep-result-wrong',wrong);set('ep-result-skip',skip);
+$('ep-result-breakdown').innerHTML='<div class="exam-meta"><span class="exam-chip">'+(test.kind==='jee'?'JEE Main':'CBSE')+' mini mock</span><span class="exam-chip">'+new Date(result.at).toLocaleString()+'</span></div>'+['physics','chemistry','maths'].map(function(s){var x=subject[s],attempt=x.c+x.w;return '<div class="exam-history"><strong>'+s.toUpperCase()+'</strong><p class="exam-status">Correct '+x.c+' · Incorrect '+x.w+' · Unanswered '+x.s+' · Accuracy '+(attempt?Math.round(x.c/attempt*100):0)+'%</p></div>'}).join('')+(auto?'<p class="exam-status">The timer expired; the test was submitted automatically.</p>':'');show('result');test=null}
+$('ep-test-submit').onclick=function(){if(test&&confirm('Submit this test now? You cannot change answers after submission.'))finishTest(false)};
+$('ep-result-review').onclick=function(){if(!lastResult)return;var map={};bank.forEach(function(q){map[q.id]=q});$('ep-review-list').innerHTML=lastResult.items.map(function(it,i){var q=map[it.id];if(!q)return '';var a=it.answer;return '<div class="exam-history"><strong>Q'+(i+1)+' · '+q.s.toUpperCase()+' · '+esc(q.c)+'</strong><p>'+esc(q.q)+'</p><p class="exam-status">Your answer: '+(a===null?'Not answered':esc(q.o[a]))+'</p><p class="exam-status">Correct answer: '+esc(q.o[q.a])+'</p><p>'+esc(q.e)+'</p></div>'}).join('');show('review')};
+$('ep-result-again').onclick=function(){show('cbse')};$('ep-review-back').onclick=function(){show('result')};
+function renderHistory(){var attempts=history.reduce(function(s,x){return s+x.correct+x.wrong},0),correct=history.reduce(function(s,x){return s+x.correct},0);set('ep-history-tests',history.length);set('ep-history-attempts',attempts);set('ep-history-correct',correct);set('ep-history-accuracy',attempts?Math.round(correct/attempts*100)+'%':'0%');
+var subs=['physics','chemistry','maths'].map(function(s){var c=history.reduce(function(n,x){return n+(x.subject[s]?x.subject[s].c:0)},0),w=history.reduce(function(n,x){return n+(x.subject[s]?x.subject[s].w:0)},0),n=c+w;return '<div class="exam-history"><strong>'+s.toUpperCase()+'</strong><p class="exam-status">'+c+' correct of '+n+' attempted · '+(n?Math.round(c/n*100):0)+'% accuracy</p><div class="exam-progress"><span style="width:'+(n?c/n*100:0)+'%"></span></div></div>'}).join('');$('ep-history-subjects').innerHTML=subs;$('ep-history-list').innerHTML=history.length?history.slice(0,20).map(function(x){return '<div class="exam-history"><strong>'+(x.kind==='jee'?'JEE Main':'CBSE')+' mini mock · '+x.score+'/'+x.total+'</strong><p class="exam-status">'+new Date(x.at).toLocaleString()+' · '+x.correct+' correct · '+x.wrong+' incorrect · '+x.skip+' skipped</p></div>'}).join(''):'<p class="exam-status">No completed tests yet. Your results will appear here.</p>'}
+$('ep-export').onclick=function(){var blob=new Blob([JSON.stringify({version:1,history:history},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='bytebabylabs-exam-history.json';a.click();URL.revokeObjectURL(url)};
+$('ep-import').onchange=function(e){var file=e.target.files[0];if(!file)return;var reader=new FileReader();reader.onload=function(){try{var data=JSON.parse(reader.result);if(!data||data.version!==1||!Array.isArray(data.history))throw new Error('Invalid backup format');history=data.history.filter(function(x){return x&&typeof x.score==='number'&&Array.isArray(x.items)}).slice(0,100);saveHistory();renderHistory();alert('Exam history imported.')}catch(err){alert('Could not import this exam history file.')}};reader.readAsText(file);e.target.value=''};
+$('ep-clear').onclick=function(){if(confirm('Clear all saved exam results from this browser?')){history=[];saveHistory();renderHistory()}};
+document.querySelectorAll('[data-exam-panel]').forEach(function(b){b.onclick=function(){show(b.dataset.examPanel)}});
+show('chapter');
 })();
 </script>
 </body>
