@@ -34,6 +34,18 @@
 @media(max-width:720px){.sim-view{grid-template-columns:1fr}.sim-readout{grid-template-columns:1fr 1fr}}
 @media print{.sim-lab{display:none!important}}
 
+
+/* Chemistry Reaction Explorer · Milestone 3 */
+.chem-lab{margin:30px 0;padding:clamp(16px,3vw,26px);border:1px solid #35506d;border-radius:22px;background:linear-gradient(145deg,#101f33,#0c1929)}
+.chem-lab h2{margin:0;font-size:clamp(24px,3vw,34px)}.chem-intro{color:var(--muted);max-width:800px;margin:6px 0 18px}
+.chem-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.chem-tab{border:1px solid var(--line);background:#0b1727;color:var(--muted);border-radius:10px;padding:9px 13px;cursor:pointer;font-weight:750}.chem-tab[aria-selected=true]{background:#17364c;color:#fff;border-color:var(--cyan)}
+.chem-panel{margin-top:12px}.chem-grid{display:grid;grid-template-columns:minmax(230px,.8fr) minmax(0,1.2fr);gap:13px}.chem-card{background:#0a1726;border:1px solid #2a425c;border-radius:14px;padding:15px;min-width:0}.chem-card h3{margin:0 0 8px}.chem-select{width:100%;background:#081421;color:var(--ink);border:1px solid #38516b;border-radius:10px;padding:11px;margin:5px 0 12px}
+.chem-label{display:block;color:#dce9f7;font-size:13px;margin-top:10px}.chem-reaction{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;text-align:center;margin:12px 0}.chem-species{background:#102137;border:1px solid #2b455f;border-radius:11px;padding:14px 8px;min-width:0}.chem-species b{display:block;color:var(--mint);font-size:18px;overflow-wrap:anywhere}.chem-species small{color:var(--muted)}.chem-arrow{color:var(--gold);font-size:26px}.chem-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.chem-meta div{background:#102137;border:1px solid #2b455f;border-radius:9px;padding:9px}.chem-meta small{display:block;color:var(--muted)}.chem-meta b{color:#dce9f7;font-size:13px}.chem-explain{border-left:3px solid var(--cyan);background:#10243a;border-radius:8px;padding:10px 12px;margin-top:10px;color:#dce9f7;font-size:13px}
+.chem-option{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 12px;border:1px solid #35506d;border-radius:10px;background:#102137;color:var(--ink);cursor:pointer}.chem-option:disabled{opacity:.9;cursor:default}.chem-option.correct{border-color:var(--mint);background:#103128}.chem-option.wrong{border-color:#e88b8b;background:#351d29}
+.chem-pill{display:inline-block;padding:4px 8px;border:1px solid #3c5873;border-radius:999px;color:#cde3f5;font-size:11px;margin:3px}.chem-table{width:100%;border-collapse:collapse;font-size:12px;min-width:520px}.chem-table th,.chem-table td{border:1px solid #2b4158;padding:9px;text-align:left;vertical-align:top}.chem-table th{background:#1a3047;color:#e9f5ff}.chem-table td{color:#d2deeb}.chem-scroll{overflow-x:auto;margin:10px 0}.chem-step{padding:11px;border:1px solid #304860;border-radius:10px;background:#102137;margin:8px 0}.chem-step b{color:var(--mint)}.chem-muted{font-size:12px;color:var(--muted)}
+@media(max-width:720px){.chem-grid{grid-template-columns:1fr}.chem-meta{grid-template-columns:1fr 1fr}.chem-reaction{gap:5px}.chem-species{padding:10px 4px}}
+@media print{.chem-lab{display:none!important}}
+
 </style>
 </head>
 <body>
@@ -242,6 +254,81 @@
   </div>
 </section>
 
+
+<section class="chem-lab" id="chemistry-lab" aria-labelledby="chemistry-lab-title">
+ <h2 id="chemistry-lab-title">Chemistry Reaction Explorer</h2>
+ <p class="chem-intro">Trace organic transformations, identify reagents and products, and compare substitution mechanisms. Reactions are simplified for Class XII revision; check the stated conditions before applying a transformation.</p>
+ <div class="chem-tabs" role="tablist" aria-label="Chemistry learning tools">
+  <button class="chem-tab" role="tab" aria-selected="true" data-chem="pathways">🧪 Reaction pathways</button>
+  <button class="chem-tab" role="tab" aria-selected="false" data-chem="identify">🎯 Reagent → product quiz</button>
+  <button class="chem-tab" role="tab" aria-selected="false" data-chem="mechanism">⚙ SN1 vs SN2</button>
+  <button class="chem-tab" role="tab" aria-selected="false" data-chem="named">📚 Named reactions</button>
+ </div>
+
+ <div class="chem-panel" id="chem-pathways">
+  <div class="chem-grid">
+   <div class="chem-card">
+    <h3>Choose a transformation</h3>
+    <label class="chem-label" for="chem-family">Reaction family</label>
+    <select class="chem-select" id="chem-family">
+     <option value="all">All transformations</option><option value="halo">Haloalkanes / haloarenes</option><option value="alcohol">Alcohols / phenols</option><option value="carbonyl">Aldehydes / ketones / acids</option><option value="amine">Amines</option>
+    </select>
+    <label class="chem-label" for="chem-reaction-select">Reaction</label>
+    <select class="chem-select" id="chem-reaction-select"></select>
+    <p class="chem-muted">Use the reagent and condition together; a reagent alone may lead to different products under different conditions.</p>
+   </div>
+   <div class="chem-card">
+    <h3 id="chem-path-title">Transformation</h3>
+    <div class="chem-reaction"><div class="chem-species"><b id="chem-reactant">Reactant</b><small>Starting compound</small></div><div class="chem-arrow">→</div><div class="chem-species"><b id="chem-product">Product</b><small>Major product</small></div></div>
+    <div class="chem-meta"><div><small>Reagent</small><b id="chem-reagent">—</b></div><div><small>Conditions</small><b id="chem-conditions">—</b></div><div><small>Reaction type</small><b id="chem-type">—</b></div><div><small>Key idea</small><b id="chem-key">—</b></div></div>
+    <div class="chem-explain" id="chem-explanation"></div>
+   </div>
+  </div>
+ </div>
+
+ <div class="chem-panel hidden" id="chem-identify">
+  <div class="chem-card">
+   <div class="lab-controls"><span class="chem-muted" id="chem-quiz-count">Question 1</span><button class="btn" id="chem-quiz-next">Next question →</button></div>
+   <h3 id="chem-quiz-question">Which product is expected?</h3>
+   <p class="chem-muted" id="chem-quiz-context"></p>
+   <div id="chem-quiz-options"></div>
+   <div class="chem-explain" id="chem-quiz-feedback" aria-live="polite">Select an answer to see the reasoning.</div>
+  </div>
+ </div>
+
+ <div class="chem-panel hidden" id="chem-mechanism">
+  <div class="chem-grid">
+   <div class="chem-card">
+    <h3>Mechanism conditions</h3>
+    <label class="chem-label" for="sn-substrate">Substrate structure</label>
+    <select class="chem-select" id="sn-substrate"><option value="primary">Primary alkyl halide</option><option value="secondary">Secondary alkyl halide</option><option value="tertiary" selected>Tertiary alkyl halide</option></select>
+    <label class="chem-label" for="sn-nucleophile">Nucleophile</label>
+    <select class="chem-select" id="sn-nucleophile"><option value="strong">Strong, negatively charged</option><option value="weak" selected>Weak / neutral</option></select>
+    <label class="chem-label" for="sn-solvent">Solvent</label>
+    <select class="chem-select" id="sn-solvent"><option value="polar-protic" selected>Polar protic</option><option value="polar-aprotic">Polar aprotic</option></select>
+    <p class="chem-muted">This is a qualitative teaching guide. Real outcomes depend on substrate, leaving group, nucleophile, solvent and competing elimination.</p>
+   </div>
+   <div class="chem-card">
+    <h3 id="sn-result-title">SN1 is favoured</h3>
+    <div class="chem-meta"><div><small>Likely pathway</small><b id="sn-path">SN1</b></div><div><small>Rate law</small><b id="sn-rate">Rate = k[RX]</b></div><div><small>Key intermediate</small><b id="sn-intermediate">Carbocation</b></div><div><small>Stereochemical outcome</small><b id="sn-stereo">Racemisation tendency</b></div></div>
+    <div class="chem-explain" id="sn-explanation"></div>
+    <div class="chem-scroll"><table class="chem-table"><thead><tr><th>Feature</th><th>SN1</th><th>SN2</th></tr></thead><tbody>
+     <tr><td>Steps</td><td>Two main steps</td><td>One concerted step</td></tr><tr><td>Rate law</td><td>k[RX]</td><td>k[RX][Nu⁻]</td></tr><tr><td>Intermediate</td><td>Carbocation</td><td>No intermediate</td></tr><tr><td>Stereochemistry</td><td>Racemisation tendency</td><td>Backside attack; inversion</td></tr><tr><td>Substrate trend</td><td>3° generally favoured</td><td>Methyl / 1° generally favoured</td></tr>
+    </tbody></table></div>
+   </div>
+  </div>
+ </div>
+
+ <div class="chem-panel hidden" id="chem-named">
+  <div class="chem-card">
+   <h3>Named reactions and conversion practice</h3>
+   <p class="chem-muted">A quick recall sheet for common Class XII organic transformations. Select a reaction to reveal its core conversion.</p>
+   <div id="chem-named-list"></div>
+   <div class="chem-explain" id="chem-named-detail">Choose a reaction above.</div>
+  </div>
+ </div>
+</section>
+
 <section class="quick"><h2>Revision tracker</h2><p class="small">Tick a chapter's revision stages in its card. Progress is saved in this browser on this device.</p><div class="quick-grid"><a href="#physics" onclick="switchSubject('physics')">⚡ Physics · 14 chapters</a><a href="#chemistry" onclick="switchSubject('chemistry')">⚗ Chemistry · 10 chapters</a><a href="#maths" onclick="switchSubject('maths')">∑ Mathematics · 13 chapters</a></div><p class="small" style="margin-top:14px">Every chapter has 1st Revision · 2nd Revision · Final Mock checkboxes. Use the print control for a paper copy.</p></section>
 <section class="quick"><h2>NCERT & CBSE reference desk</h2><p class="small">The diagrams on this page are original teaching schematics that illustrate concepts in the corresponding NCERT chapters. They are not scans or reproductions of NCERT textbook artwork. For exact notation, prescribed derivations, examples and syllabus exclusions, consult the textbook and the CBSE curriculum for your examination session.</p><div class="quick-grid"><a href="https://cbseacademic.nic.in/curriculum_2027.html" target="_blank" rel="noopener">CBSE 2026–27 curriculum</a><a href="https://ncert.nic.in/textbook.php" target="_blank" rel="noopener">NCERT textbook portal</a><a href="https://cbseacademic.nic.in/SQP_CLASSXii_2026-27.html" target="_blank" rel="noopener">CBSE Class XII sample papers</a></div><p class="ref">Curriculum alignment checked against CBSE Class XII 2026–27 Physics, Chemistry and Mathematics course documents. NCERT chapter references are shown on each chapter card.</p></section>
 <footer class="footer"><span>ByteBabyLabs · 12th Ultimate Revision PCM</span><span>Independent educational resource · Not an official CBSE / NCERT publication</span></footer>
@@ -418,6 +505,98 @@ function updateMagnetic(){
  set('mg-observe',theta===0||theta===180?'Velocity is parallel or antiparallel to the field, so sin θ = 0 and magnetic force vanishes.':theta===90?'Velocity is perpendicular to the field; sin θ = 1 and the force is maximum.':'Force varies as sin θ. The magnitude is unchanged if the sign of the charge is reversed, but the direction reverses.');
 }
 ['mg-charge','mg-speed','mg-field','mg-angle'].forEach(function(id){range(id,updateMagnetic)});updateMagnetic();
+})();
+</script>
+
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var reactions=[
+{id:'halo1',family:'halo',title:'Aqueous hydrolysis of haloalkane',from:'R–X',to:'R–OH',reagent:'Aqueous KOH / NaOH',conditions:'Heat; aqueous medium',type:'Nucleophilic substitution',key:'OH⁻ replaces the halide group',why:'Aqueous hydroxide favours substitution to form an alcohol. Do not confuse this with alcoholic KOH, which favours elimination to an alkene.'},
+{id:'halo2',family:'halo',title:'Dehydrohalogenation',from:'R–CH₂–CH₂–X',to:'Alkene',reagent:'Alcoholic KOH',conditions:'Heat',type:'β-Elimination',key:'HX is removed from adjacent carbons',why:'A base removes a β-hydrogen while the leaving group departs from the α-carbon. The more substituted alkene is often favoured (Saytzeff orientation), subject to structure.'},
+{id:'halo3',family:'halo',title:'Wurtz reaction',from:'2 R–X',to:'R–R',reagent:'Na in dry ether',conditions:'Anhydrous conditions',type:'Coupling',key:'Two alkyl groups join',why:'Wurtz reaction couples alkyl halides. It is most useful for preparing symmetrical alkanes; mixed halides can give product mixtures.'},
+{id:'halo4',family:'halo',title:'Finkelstein reaction',from:'R–Cl / R–Br',to:'R–I',reagent:'NaI in dry acetone',conditions:'Acetone; precipitation of NaCl / NaBr',type:'Halogen exchange',key:'Iodide replaces chloride / bromide',why:'The reaction is driven by precipitation of sodium chloride or bromide in acetone. It proceeds by nucleophilic substitution for suitable substrates.'},
+{id:'halo5',family:'halo',title:'Sandmeyer reaction',from:'Ar–N₂⁺Cl⁻',to:'Ar–Cl / Ar–Br / Ar–CN',reagent:'CuCl / CuBr / CuCN',conditions:'Aqueous reaction medium',type:'Diazonium substitution',key:'Diazonium group is replaced',why:'Aryl diazonium salts are converted to aryl halides or nitriles using the corresponding cuprous salt.'},
+{id:'alcohol1',family:'alcohol',title:'Oxidation of primary alcohol',from:'R–CH₂OH',to:'R–CHO → R–COOH',reagent:'PCC (controlled) or acidified K₂Cr₂O₇ / KMnO₄',conditions:'PCC can stop at aldehyde; strong oxidation gives acid',type:'Oxidation',key:'Primary alcohol → aldehyde → acid',why:'Product depends on oxidant and conditions. Strong aqueous oxidants generally take a primary alcohol to the carboxylic acid.'},
+{id:'alcohol2',family:'alcohol',title:'Dehydration of alcohol',from:'Alcohol',to:'Alkene + H₂O',reagent:'Conc. H₂SO₄',conditions:'Heat; temperature depends on alcohol and product',type:'Elimination',key:'Water is removed',why:'Acid-catalysed dehydration produces an alkene. The exact temperature and major product depend on the alcohol structure.'},
+{id:'alcohol3',family:'alcohol',title:'Kolbe–Schmitt reaction',from:'Sodium phenoxide',to:'Salicylic acid (after work-up)',reagent:'CO₂, then acidification',conditions:'Pressure and heat',type:'Carboxylation',key:'CO₂ enters mainly at ortho position',why:'Sodium phenoxide reacts with carbon dioxide; acidification gives salicylic acid (o-hydroxybenzoic acid) as the major product.'},
+{id:'alcohol4',family:'alcohol',title:'Reimer–Tiemann reaction',from:'Phenol',to:'Salicylaldehyde (major)',reagent:'CHCl₃ and aqueous NaOH, then acidification',conditions:'Heat',type:'Formylation',key:'Formyl group enters mainly at ortho position',why:'Phenol undergoes ortho formylation under Reimer–Tiemann conditions; p-hydroxybenzaldehyde is generally a minor product.'},
+{id:'carbonyl1',family:'carbonyl',title:'Aldol condensation',from:'Aldehyde / ketone with α-H',to:'β-Hydroxy carbonyl → α,β-unsaturated carbonyl',reagent:'Dilute NaOH / KOH',conditions:'Base; warming can dehydrate the aldol',type:'C–C bond formation',key:'Enolate adds to another carbonyl',why:'The carbonyl compound must possess at least one α-hydrogen for the usual self-aldol reaction. Heating commonly dehydrates the β-hydroxy product.'},
+{id:'carbonyl2',family:'carbonyl',title:'Cannizzaro reaction',from:'Aldehyde without α-H',to:'Alcohol + carboxylate salt',reagent:'Concentrated NaOH / KOH',conditions:'Strongly basic medium',type:'Disproportionation',key:'One molecule is oxidised, another reduced',why:'Aldehydes lacking α-hydrogen undergo disproportionation in concentrated alkali. Formaldehyde and benzaldehyde are standard examples.'},
+{id:'carbonyl3',family:'carbonyl',title:'Tollens’ test',from:'Aldehyde',to:'Carboxylate + silver mirror',reagent:'Ammoniacal AgNO₃',conditions:'Gentle warming',type:'Oxidation test',key:'Ag⁺ is reduced to Ag',why:'Aldehydes generally reduce Tollens’ reagent to metallic silver while being oxidised to carboxylate under the test conditions. Most ketones do not respond.'},
+{id:'carbonyl4',family:'carbonyl',title:'Iodoform reaction',from:'CH₃CO–R or CH₃CH(OH)–R',to:'CHI₃ (yellow precipitate)',reagent:'I₂ / NaOH',conditions:'Warm alkaline iodine',type:'Haloform reaction',key:'Methyl ketone motif gives iodoform',why:'Methyl ketones and alcohols oxidisable to methyl ketones give yellow iodoform. Ethanol and ethanal also give the test.'},
+{id:'carbonyl5',family:'carbonyl',title:'Reduction of carbonyl compounds',from:'Aldehyde / ketone',to:'Primary / secondary alcohol',reagent:'NaBH₄ or LiAlH₄',conditions:'Suitable solvent; work-up',type:'Reduction',key:'C=O is reduced to C–OH',why:'Aldehydes give primary alcohols and ketones give secondary alcohols on reduction with common hydride reagents.'},
+{id:'amine1',family:'amine',title:'Diazotisation of aniline',from:'Aniline',to:'Benzenediazonium chloride',reagent:'NaNO₂ + HCl (generates HNO₂)',conditions:'273–278 K (0–5 °C)',type:'Diazotisation',key:'Aromatic primary amine → diazonium salt',why:'Low temperature stabilises the aryl diazonium salt. Keep the reaction cold; diazonium salts can decompose on warming.'},
+{id:'amine2',family:'amine',title:'Hoffmann bromamide degradation',from:'R–CONH₂',to:'R–NH₂',reagent:'Br₂ + NaOH / KOH',conditions:'Alkaline medium; heat',type:'Amide rearrangement',key:'Amine has one carbon fewer',why:'The amide carbonyl carbon is lost during rearrangement, so the primary amine product contains one fewer carbon atom than the amide.'},
+{id:'amine3',family:'amine',title:'Azo coupling',from:'Aryl diazonium salt + activated arene',to:'Azo compound, Ar–N=N–Ar′',reagent:'Phenol (alkaline) or aniline (mildly acidic)',conditions:'Cold conditions',type:'Electrophilic aromatic substitution',key:'Forms an azo linkage',why:'Diazonium ions couple with activated aromatic rings, commonly at the para position when available, producing coloured azo compounds.'}
+];
+function renderReactionOptions(){
+ var family=$('chem-family').value,items=reactions.filter(function(r){return family==='all'||r.family===family});
+ $('chem-reaction-select').innerHTML=items.map(function(r){return '<option value="'+r.id+'">'+r.title+'</option>'}).join('');
+ showReaction(items[0]);
+}
+function showReaction(r){
+ if(!r)return;
+ $('chem-path-title').textContent=r.title;$('chem-reactant').textContent=r.from;$('chem-product').textContent=r.to;
+ $('chem-reagent').textContent=r.reagent;$('chem-conditions').textContent=r.conditions;$('chem-type').textContent=r.type;$('chem-key').textContent=r.key;$('chem-explanation').textContent=r.why;
+}
+$('chem-family').onchange=renderReactionOptions;
+$('chem-reaction-select').onchange=function(){showReaction(reactions.find(function(r){return r.id===this.value}.bind(this)))};
+renderReactionOptions();
+
+var quiz=[
+{q:'Which reagent set converts a haloalkane to an alcohol by substitution?',ctx:'R–X → R–OH',o:['Alcoholic KOH, heat','Aqueous KOH, heat','Na in dry ether','Conc. H₂SO₄'],a:1,e:'Aqueous KOH supplies OH⁻ for nucleophilic substitution. Alcoholic KOH generally favours β-elimination.'},
+{q:'What is the major organic product of oxidation of a primary alcohol with a strong excess aqueous oxidant?',ctx:'R–CH₂OH → ?',o:['Ketone','Carboxylic acid','Ether','Alkene'],a:1,e:'A primary alcohol can oxidise first to an aldehyde and then to a carboxylic acid under strong, excess aqueous oxidation conditions.'},
+{q:'Which substrate undergoes the Cannizzaro reaction?',ctx:'Aldehyde with no α-hydrogen',o:['Ethanal','Propanal','Benzaldehyde','Butanal'],a:2,e:'Benzaldehyde has no α-hydrogen and undergoes Cannizzaro disproportionation in concentrated alkali.'},
+{q:'Which reagent is used in the Finkelstein reaction?',ctx:'R–Cl / R–Br → R–I',o:['NaI in dry acetone','Br₂ / NaOH','Na in dry ether','H₂ / Ni'],a:0,e:'Sodium iodide in dry acetone exchanges chloride or bromide for iodide; precipitation of NaCl or NaBr helps drive the reaction.'},
+{q:'What is the product of the Hoffmann bromamide degradation?',ctx:'R–CONH₂ + Br₂ / NaOH → ?',o:['R–CN','R–NH₂ with one fewer carbon','R–OH','R–CHO'],a:1,e:'Hoffmann bromamide degradation converts a primary amide to a primary amine containing one fewer carbon atom.'},
+{q:'Which test gives a silver mirror with an aldehyde?',ctx:'Aldehyde + reagent → metallic silver',o:['Iodoform test','Tollens’ test','Lucas test','Bromine water test'],a:1,e:'Tollens’ reagent is reduced to metallic silver by aldehydes under suitable conditions.'},
+{q:'At what temperature range is benzenediazonium chloride prepared?',ctx:'Aniline + NaNO₂ + HCl → diazonium salt',o:['273–278 K','323–333 K','Room temperature only','Above 373 K'],a:0,e:'Diazotisation is carried out cold, around 273–278 K (0–5 °C), to stabilise the diazonium salt.'},
+{q:'Which condition favours dehydration of an alcohol to an alkene?',ctx:'Alcohol → alkene + water',o:['Aqueous NaOH, cold','Concentrated H₂SO₄ and heat','NaI in acetone','Ammoniacal AgNO₃'],a:1,e:'Concentrated sulphuric acid and heat promote acid-catalysed dehydration of alcohols.'}
+];
+var qi=0,qAnswered=false;
+function renderChemQuiz(){
+ var q=quiz[qi];qAnswered=false;$('chem-quiz-count').textContent='Question '+(qi+1)+' of '+quiz.length;$('chem-quiz-question').textContent=q.q;$('chem-quiz-context').textContent=q.ctx;$('chem-quiz-feedback').textContent='Select an answer to see the reasoning.';
+ $('chem-quiz-options').innerHTML='';q.o.forEach(function(o,i){var b=document.createElement('button');b.className='chem-option';b.textContent=String.fromCharCode(65+i)+'. '+o;b.onclick=function(){if(qAnswered)return;qAnswered=true;Array.prototype.forEach.call($('chem-quiz-options').children,function(x,j){x.disabled=true;if(j===q.a)x.classList.add('correct');if(j===i&&i!==q.a)x.classList.add('wrong')});$('chem-quiz-feedback').textContent=(i===q.a?'Correct. ':'Not quite. ')+q.e};$('chem-quiz-options').appendChild(b)});
+}
+$('chem-quiz-next').onclick=function(){qi=(qi+1)%quiz.length;renderChemQuiz()};renderChemQuiz();
+
+var snNotes={
+sn1:'The tertiary substrate can form a relatively stable carbocation. A weak neutral nucleophile can then attack the carbocation; polar protic solvent stabilises ions. Rearrangements and elimination may compete.',
+sn2:'A primary substrate is relatively unhindered, so backside attack is accessible. A strong nucleophile favours the concerted SN2 pathway; polar aprotic solvents often enhance nucleophilicity.',
+mixed:'The substrate is moderately hindered or the conditions are mixed. Both substitution pathways may compete; do not assign a single mechanism from one variable alone. Consider solvent, nucleophile strength and leaving group.',
+sn1secondary:'A secondary carbocation is less stable than a tertiary one. SN1 can occur in strongly ionising conditions, but the competing SN2 pathway must also be considered.',
+sn2secondary:'A secondary centre is more hindered than a primary centre. A strong nucleophile and polar aprotic solvent can favour SN2, although elimination may compete.'
+};
+function updateSN(){
+ var s=$('sn-substrate').value,n=$('sn-nucleophile').value,sol=$('sn-solvent').value,path,explain,stereo,intermediate;
+ if(s==='tertiary'&&(n==='weak'||sol==='polar-protic')){path='SN1';explain=snNotes.sn1;stereo='Racemisation tendency';intermediate='Carbocation'}
+ else if(s==='primary'&&n==='strong'){path='SN2';explain=snNotes.sn2;stereo='Inversion of configuration';intermediate='No intermediate'}
+ else if(s==='secondary'&&n==='strong'&&sol==='polar-aprotic'){path='SN2 (often favoured)';explain=snNotes.sn2secondary;stereo='Inversion if SN2 dominates';intermediate='No intermediate'}
+ else if(s==='secondary'&&sol==='polar-protic'&&n==='weak'){path='SN1 possible';explain=snNotes.sn1secondary;stereo='Racemisation tendency if SN1';intermediate='Carbocation if SN1'}
+ else{path='Conditions-dependent';explain=snNotes.mixed;stereo='Depends on pathway';intermediate='Depends on pathway'}
+ $('sn-result-title').textContent=path;$('sn-path').textContent=path;$('sn-rate').textContent=path.indexOf('SN1')===0?'Rate = k[RX]':path.indexOf('SN2')===0?'Rate = k[RX][Nu⁻]':'Compare both rate laws';
+ $('sn-intermediate').textContent=intermediate;$('sn-stereo').textContent=stereo;$('sn-explanation').textContent=explain;
+}
+['sn-substrate','sn-nucleophile','sn-solvent'].forEach(function(id){$(id).onchange=updateSN});updateSN();
+
+var named=[
+{name:'Wurtz reaction',conversion:'2 R–X  +  2 Na  →  R–R  +  2 NaX',detail:'Coupling of alkyl halides with sodium in dry ether; symmetrical alkanes are the cleanest products.'},
+{name:'Finkelstein reaction',conversion:'R–Cl / R–Br  +  NaI  →  R–I  +  NaCl / NaBr',detail:'Halogen exchange in dry acetone; precipitation of sodium halide helps drive the reaction.'},
+{name:'Sandmeyer reaction',conversion:'Ar–N₂⁺  →  Ar–Cl / Ar–Br / Ar–CN',detail:'Aryl diazonium salts are converted using CuCl, CuBr or CuCN.'},
+{name:'Kolbe–Schmitt reaction',conversion:'Sodium phenoxide  +  CO₂  →  salicylate  →  salicylic acid',detail:'Carboxylation occurs mainly at the ortho position; acidification gives salicylic acid.'},
+{name:'Reimer–Tiemann reaction',conversion:'Phenol  +  CHCl₃ / NaOH  →  salicylaldehyde (major)',detail:'Formylation of phenol, mainly at the ortho position, followed by acidification.'},
+{name:'Aldol condensation',conversion:'Carbonyl compound with α-H  →  β-hydroxy carbonyl  →  α,β-unsaturated carbonyl',detail:'Base-catalysed C–C bond formation; warming commonly dehydrates the aldol product.'},
+{name:'Cannizzaro reaction',conversion:'2 R–CHO (no α-H)  +  OH⁻  →  R–CH₂OH  +  R–COO⁻',detail:'Disproportionation in concentrated alkali: one aldehyde molecule is reduced and the other oxidised.'},
+{name:'Hoffmann bromamide degradation',conversion:'R–CONH₂  +  Br₂ / NaOH  →  R–NH₂',detail:'The amine product contains one carbon atom fewer than the starting amide.'},
+{name:'Gabriel phthalimide synthesis',conversion:'Potassium phthalimide  →  N-alkyl phthalimide  →  primary amine',detail:'A method for preparing primary aliphatic amines; it is not a general route to aryl primary amines.'},
+{name:'Carbylamine reaction',conversion:'R–NH₂  +  CHCl₃  +  3 KOH  →  R–NC  +  3 KCl  +  3 H₂O',detail:'Only primary amines give the foul-smelling isocyanide test under the usual conditions.'}
+];
+$('chem-named-list').innerHTML=named.map(function(x,i){return '<button class="chem-option" data-named="'+i+'">'+x.name+'</button>'}).join('');
+$('chem-named-list').querySelectorAll('[data-named]').forEach(function(b){b.onclick=function(){var x=named[+b.dataset.named];$('chem-named-detail').innerHTML='<b>'+x.name+'</b><p>'+x.conversion+'</p><p>'+x.detail+'</p>'}});
+document.querySelectorAll('[data-chem]').forEach(function(b){b.onclick=function(){var name=b.dataset.chem;document.querySelectorAll('[data-chem]').forEach(function(x){x.setAttribute('aria-selected',String(x===b))});['pathways','identify','mechanism','named'].forEach(function(k){$('chem-'+k).classList.toggle('hidden',k!==name)})}});
 })();
 </script>
 
