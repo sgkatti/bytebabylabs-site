@@ -21,6 +21,19 @@
 @media(max-width:700px){.lab-grid{grid-template-columns:1fr}.stat-row{grid-template-columns:1fr 1fr}.lab-head{display:block}}
 @media print{.learning-lab{display:none!important}}
 
+
+/* Interactive Learning Labs · Milestone 3 */
+.sim-lab{margin:30px 0;padding:clamp(16px,3vw,26px);border:1px solid #35506d;border-radius:22px;background:linear-gradient(145deg,#101f33,#0c1929)}
+.sim-lab h2{margin:0;font-size:clamp(24px,3vw,34px)}.sim-lab .intro{color:var(--muted);max-width:780px;margin:6px 0 18px}
+.sim-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.sim-tab{border:1px solid var(--line);background:#0b1727;color:var(--muted);border-radius:10px;padding:9px 13px;cursor:pointer;font-weight:750}.sim-tab[aria-selected=true]{background:#17364c;color:#fff;border-color:var(--cyan)}
+.sim-view{display:grid;grid-template-columns:minmax(230px,.85fr) minmax(0,1.15fr);gap:13px}.sim-controls,.sim-output{background:#0a1726;border:1px solid #2a425c;border-radius:14px;padding:15px;min-width:0}
+.sim-control{margin:13px 0}.sim-control label{display:flex;justify-content:space-between;gap:10px;color:#dce9f7;font-size:13px}.sim-control output{color:var(--mint);font-variant-numeric:tabular-nums}.sim-control input[type=range]{width:100%;accent-color:var(--cyan);margin-top:7px}
+.sim-readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}.sim-value{background:#102137;border:1px solid #2b455f;border-radius:10px;padding:10px}.sim-value small{display:block;color:var(--muted)}.sim-value b{color:var(--cyan);font-size:18px;overflow-wrap:anywhere}
+.sim-visual{background:#071321;border:1px solid #263d55;border-radius:12px;padding:8px;min-height:190px;display:grid;place-items:center;overflow:hidden}.sim-visual svg{width:100%;height:auto;max-height:270px}.sim-visual text{fill:#e9f2fc;font:12px Arial,sans-serif}.sim-visual .axis{stroke:#607a95;stroke-width:1.3}.sim-visual .ray{stroke:#57d7e8;stroke-width:2;fill:none}.sim-visual .ray2{stroke:#f4c76b;stroke-width:2;fill:none}.sim-visual .lens{stroke:#6de0b2;stroke-width:3;fill:none}
+.sim-observe{border-left:3px solid var(--gold);background:#272316;color:#f1dfb8;border-radius:8px;padding:10px 12px;margin-top:11px;font-size:13px}.sim-question{border-left:3px solid var(--cyan);background:#10243a;color:#dce9f7;border-radius:8px;padding:10px 12px;margin-top:10px;font-size:13px}.sim-note{font-size:11px;color:var(--muted);margin-top:9px}
+@media(max-width:720px){.sim-view{grid-template-columns:1fr}.sim-readout{grid-template-columns:1fr 1fr}}
+@media print{.sim-lab{display:none!important}}
+
 </style>
 </head>
 <body>
@@ -138,6 +151,97 @@
  <div class="lab-panel hidden" id="lab-mastery"><h3>Learning Progress</h3><p class="lab-muted">Accuracy is calculated from quiz attempts, not from simply opening a chapter or flashcard.</p><div class="stat-row"><div class="stat"><span class="lab-muted">Attempts</span><b id="stat-attempts">0</b></div><div class="stat"><span class="lab-muted">Correct</span><b id="stat-correct">0</b></div><div class="stat"><span class="lab-muted">Accuracy</span><b id="stat-accuracy">0%</b></div></div><div id="mastery-subjects" style="margin-top:14px"></div><div class="lab-actions"><button class="btn" id="export-progress">Export progress JSON</button><label class="btn" for="import-progress" style="cursor:pointer">Import progress JSON</label><input id="import-progress" type="file" accept="application/json" class="hidden"></div><p class="lab-muted">Import replaces this browser’s saved learning data. Export a backup before moving to another device.</p></div>
 </section>
 
+
+<section class="sim-lab" id="physics-lab" aria-labelledby="physics-lab-title">
+  <h2 id="physics-lab-title">Interactive Physics Lab</h2>
+  <p class="intro">Change one parameter at a time, observe the model, and connect the result to the governing equation. These are idealised learning simulations, not laboratory instruments.</p>
+  <div class="sim-tabs" role="tablist" aria-label="Physics simulations">
+    <button class="sim-tab" role="tab" aria-selected="true" data-sim="electric">⚡ Electric field</button>
+    <button class="sim-tab" role="tab" aria-selected="false" data-sim="capacitor">🔋 Capacitor RC</button>
+    <button class="sim-tab" role="tab" aria-selected="false" data-sim="lens">🔎 Ray optics</button>
+    <button class="sim-tab" role="tab" aria-selected="false" data-sim="magnetic">🧲 Magnetic force</button>
+  </div>
+
+  <div class="sim-panel" id="sim-electric">
+    <div class="sim-view">
+      <div class="sim-controls">
+        <h3>Point-charge field</h3>
+        <p class="lab-muted">Explore how field magnitude changes with charge and distance.</p>
+        <div class="sim-control"><label for="el-charge">Charge, q <output id="el-charge-out">+2.0 μC</output></label><input id="el-charge" type="range" min="-10" max="10" step=".5" value="2"></div>
+        <div class="sim-control"><label for="el-distance">Distance, r <output id="el-distance-out">0.50 m</output></label><input id="el-distance" type="range" min=".1" max="2" step=".05" value=".5"></div>
+        <div class="sim-note">Coulomb constant k = 8.99 × 10⁹ N m² C⁻². Charge is treated as a point charge in vacuum.</div>
+      </div>
+      <div class="sim-output">
+        <div class="sim-readout"><div class="sim-value"><small>Field magnitude</small><b id="el-field">71.9 kN/C</b></div><div class="sim-value"><small>Direction</small><b id="el-direction">Radially outward</b></div></div>
+        <div class="sim-visual" id="el-visual" aria-label="Point charge and radial electric field diagram"></div>
+        <div class="sim-observe" id="el-observe">Doubling distance reduces the field to one quarter.</div>
+        <div class="sim-question"><b>Exam check:</b> If the distance is doubled while charge stays constant, what happens to E? Use the inverse-square relationship.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sim-panel hidden" id="sim-capacitor">
+    <div class="sim-view">
+      <div class="sim-controls">
+        <h3>RC charging and discharging</h3>
+        <p class="lab-muted">An ideal series RC circuit with a constant DC source during charging.</p>
+        <div class="sim-control"><label for="rc-resistance">Resistance, R <output id="rc-resistance-out">10 kΩ</output></label><input id="rc-resistance" type="range" min="1" max="100" step="1" value="10"></div>
+        <div class="sim-control"><label for="rc-capacitance">Capacitance, C <output id="rc-capacitance-out">100 μF</output></label><input id="rc-capacitance" type="range" min="10" max="1000" step="10" value="100"></div>
+        <div class="sim-control"><label for="rc-voltage">Supply / initial voltage <output id="rc-voltage-out">12 V</output></label><input id="rc-voltage" type="range" min="1" max="24" step="1" value="12"></div>
+        <div class="sim-control"><label for="rc-time">Elapsed time, t <output id="rc-time-out">1.0 s</output></label><input id="rc-time" type="range" min="0" max="10" step=".1" value="1"></div>
+        <div class="lab-actions"><button class="btn" id="rc-charge" aria-pressed="true">Charging</button><button class="btn" id="rc-discharge" aria-pressed="false">Discharging</button></div>
+      </div>
+      <div class="sim-output">
+        <div class="sim-readout"><div class="sim-value"><small>Time constant, τ = RC</small><b id="rc-tau">1.00 s</b></div><div class="sim-value"><small>Capacitor voltage</small><b id="rc-vc">7.59 V</b></div><div class="sim-value"><small>Current magnitude</small><b id="rc-current">0.441 mA</b></div><div class="sim-value"><small>Voltage fraction</small><b id="rc-fraction">63.2%</b></div></div>
+        <div class="sim-visual" id="rc-visual" aria-label="Capacitor voltage against time graph"></div>
+        <div class="sim-observe" id="rc-observe">At one time constant, charging reaches about 63.2% of its final voltage.</div>
+        <div class="sim-question"><b>Exam check:</b> What fraction of the initial capacitor voltage remains after one time constant during discharge?</div>
+        <div class="sim-note">Ideal model: Vc = Vs(1 − e⁻ᵗ/ᴿᶜ) while charging; Vc = V₀e⁻ᵗ/ᴿᶜ while discharging. Leakage and source resistance are ignored.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sim-panel hidden" id="sim-lens">
+    <div class="sim-view">
+      <div class="sim-controls">
+        <h3>Thin converging lens</h3>
+        <p class="lab-muted">Move the object and change focal length to inspect image formation.</p>
+        <div class="sim-control"><label for="ln-focal">Focal length, f <output id="ln-focal-out">10 cm</output></label><input id="ln-focal" type="range" min="5" max="30" step="1" value="10"></div>
+        <div class="sim-control"><label for="ln-object">Object distance magnitude, |u| <output id="ln-object-out">20 cm</output></label><input id="ln-object" type="range" min="6" max="60" step="1" value="20"></div>
+        <div class="sim-control"><label for="ln-height">Object height, hₒ <output id="ln-height-out">3 cm</output></label><input id="ln-height" type="range" min="1" max="6" step=".5" value="3"></div>
+        <div class="sim-note">Cartesian convention: object on the left has u &lt; 0; a converging lens has f &gt; 0. Thin-lens equation: 1/f = 1/v − 1/u.</div>
+      </div>
+      <div class="sim-output">
+        <div class="sim-readout"><div class="sim-value"><small>Image distance, v</small><b id="ln-image">20.0 cm</b></div><div class="sim-value"><small>Magnification, m</small><b id="ln-mag">−1.00</b></div><div class="sim-value"><small>Image nature</small><b id="ln-nature">Real, inverted</b></div><div class="sim-value"><small>Image height</small><b id="ln-image-height">−3.0 cm</b></div></div>
+        <div class="sim-visual" id="ln-visual" aria-label="Schematic ray diagram for a converging lens"></div>
+        <div class="sim-observe" id="ln-observe">With the object at 2f, the image forms at 2f and is the same size, inverted.</div>
+        <div class="sim-question"><b>Exam check:</b> What happens to the image when the object is placed between the optical centre and the principal focus?</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sim-panel hidden" id="sim-magnetic">
+    <div class="sim-view">
+      <div class="sim-controls">
+        <h3>Magnetic force on a moving charge</h3>
+        <p class="lab-muted">Explore the magnitude of the magnetic part of the Lorentz force.</p>
+        <div class="sim-control"><label for="mg-charge">Charge, q <output id="mg-charge-out">+2 μC</output></label><input id="mg-charge" type="range" min="-10" max="10" step=".5" value="2"></div>
+        <div class="sim-control"><label for="mg-speed">Speed, v <output id="mg-speed-out">3.0 × 10⁵ m/s</output></label><input id="mg-speed" type="range" min="0" max="10" step=".5" value="3"></div>
+        <div class="sim-control"><label for="mg-field">Magnetic field, B <output id="mg-field-out">0.20 T</output></label><input id="mg-field" type="range" min="0" max="1" step=".05" value=".2"></div>
+        <div class="sim-control"><label for="mg-angle">Angle, θ <output id="mg-angle-out">90°</output></label><input id="mg-angle" type="range" min="0" max="180" step="5" value="90"></div>
+        <div class="sim-note">Assume a uniform magnetic field. The electric-field contribution is set to zero.</div>
+      </div>
+      <div class="sim-output">
+        <div class="sim-readout"><div class="sim-value"><small>Force magnitude</small><b id="mg-force">0.12 N</b></div><div class="sim-value"><small>Direction rule</small><b id="mg-direction">Right-hand rule</b></div></div>
+        <div class="sim-visual" id="mg-visual" aria-label="Velocity and magnetic field angle diagram"></div>
+        <div class="sim-observe" id="mg-observe">Force is maximum when velocity is perpendicular to the magnetic field.</div>
+        <div class="sim-question"><b>Exam check:</b> At what angle between velocity and magnetic field is the magnetic force zero?</div>
+        <div class="sim-note">F = |q|vB sin θ. For a negative charge, the force direction is opposite to q(v × B); at θ = 0° or 180°, the force is zero.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="quick"><h2>Revision tracker</h2><p class="small">Tick a chapter's revision stages in its card. Progress is saved in this browser on this device.</p><div class="quick-grid"><a href="#physics" onclick="switchSubject('physics')">⚡ Physics · 14 chapters</a><a href="#chemistry" onclick="switchSubject('chemistry')">⚗ Chemistry · 10 chapters</a><a href="#maths" onclick="switchSubject('maths')">∑ Mathematics · 13 chapters</a></div><p class="small" style="margin-top:14px">Every chapter has 1st Revision · 2nd Revision · Final Mock checkboxes. Use the print control for a paper copy.</p></section>
 <section class="quick"><h2>NCERT & CBSE reference desk</h2><p class="small">The diagrams on this page are original teaching schematics that illustrate concepts in the corresponding NCERT chapters. They are not scans or reproductions of NCERT textbook artwork. For exact notation, prescribed derivations, examples and syllabus exclusions, consult the textbook and the CBSE curriculum for your examination session.</p><div class="quick-grid"><a href="https://cbseacademic.nic.in/curriculum_2027.html" target="_blank" rel="noopener">CBSE 2026–27 curriculum</a><a href="https://ncert.nic.in/textbook.php" target="_blank" rel="noopener">NCERT textbook portal</a><a href="https://cbseacademic.nic.in/SQP_CLASSXii_2026-27.html" target="_blank" rel="noopener">CBSE Class XII sample papers</a></div><p class="ref">Curriculum alignment checked against CBSE Class XII 2026–27 Physics, Chemistry and Mathematics course documents. NCERT chapter references are shown on each chapter card.</p></section>
 <footer class="footer"><span>ByteBabyLabs · 12th Ultimate Revision PCM</span><span>Independent educational resource · Not an official CBSE / NCERT publication</span></footer>
@@ -242,6 +346,78 @@ function renderMastery(){var total=state.attempts.length,good=state.attempts.fil
 $('export-progress').onclick=function(){var blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='bytebabylabs-pcm-progress.json';a.click();setTimeout(function(){URL.revokeObjectURL(url)},1000)};
 $('import-progress').onchange=function(e){var file=e.target.files[0];if(!file)return;var reader=new FileReader();reader.onload=function(){try{var v=JSON.parse(reader.result);if(!v||!Array.isArray(v.attempts)||!Array.isArray(v.mistakes))throw new Error('Invalid backup');state=v;save();renderMistakes();renderMastery();alert('Progress imported.')}catch(err){alert('Could not import this progress file. Please choose a valid ByteBabyLabs JSON backup.')}};reader.readAsText(file);e.target.value=''};
 renderMastery();
+})();
+</script>
+
+
+<script>
+(function(){
+'use strict';
+var byId=function(id){return document.getElementById(id)};
+var tabs=document.querySelectorAll('.sim-tab');
+function showSim(name){
+ tabs.forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.sim===name))});
+ ['electric','capacitor','lens','magnetic'].forEach(function(k){byId('sim-'+k).classList.toggle('hidden',k!==name)});
+}
+tabs.forEach(function(b){b.addEventListener('click',function(){showSim(b.dataset.sim)})});
+function range(id,fn){var el=byId(id);el.addEventListener('input',fn);return el}
+function fmt(n,d){return Number(n).toFixed(d)}
+function set(id,value){byId(id).textContent=value}
+function svgWrap(inner,label){return '<svg viewBox="0 0 520 220" role="img" aria-label="'+label+'">'+inner+'</svg>'}
+function updateElectric(){
+ var q=+byId('el-charge').value,r=+byId('el-distance').value,k=8.99e9,E=k*Math.abs(q)*1e-6/(r*r);
+ set('el-charge-out',(q>0?'+':'')+fmt(q,1)+' μC');set('el-distance-out',fmt(r,2)+' m');
+ set('el-field',E>=1000?fmt(E/1000,2)+' kN/C':fmt(E,2)+' N/C');
+ var dir=q>0?'Radially outward':q<0?'Radially inward':'Zero field';
+ set('el-direction',dir);
+ var sign=q>0?1:-1, arrows='';
+ for(var i=0;i<8;i++){var a=i*Math.PI/4,x1=260+sign*48*Math.cos(a),y1=108+sign*48*Math.sin(a),x2=260+sign*88*Math.cos(a),y2=108+sign*88*Math.sin(a);arrows+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#57d7e8" stroke-width="2" marker-end="url(#eArrow)"/>'}
+ byId('el-visual').innerHTML=svgWrap('<defs><marker id="eArrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#57d7e8"/></marker></defs>'+arrows+'<circle cx="260" cy="108" r="25" fill="'+(q<0?'#f39abb':'#57d7e8')+'"/><text x="260" y="113" text-anchor="middle" fill="#08111f" style="fill:#08111f;font-weight:bold;font-size:18px">'+(q>0?'+':q<0?'−':'0')+'</text><text x="260" y="190" text-anchor="middle">Point charge · r = '+fmt(r,2)+' m</text>','Radial electric field around a point charge');
+ set('el-observe',q===0?'With zero source charge, the electric field is zero.':'E ∝ |q| and E ∝ 1/r². Increasing distance weakens the field rapidly; reversing charge reverses its direction.');
+}
+['el-charge','el-distance'].forEach(function(id){range(id,updateElectric)});updateElectric();
+
+var rcMode='charge';
+function updateRC(){
+ var R=+byId('rc-resistance').value*1000,C=+byId('rc-capacitance').value*1e-6,V=+byId('rc-voltage').value,t=+byId('rc-time').value,tau=R*C,exp=Math.exp(-t/tau);
+ var vc=rcMode==='charge'?V*(1-exp):V*exp,cur=rcMode==='charge'?(V-vc)/R:vc/R,frac=V?vc/V*100:0;
+ set('rc-resistance-out',fmt(R/1000,0)+' kΩ');set('rc-capacitance-out',fmt(C*1e6,0)+' μF');set('rc-voltage-out',fmt(V,0)+' V');set('rc-time-out',fmt(t,1)+' s');
+ set('rc-tau',fmt(tau,2)+' s');set('rc-vc',fmt(vc,3)+' V');set('rc-current',cur*1000>=1?fmt(cur*1000,3)+' mA':fmt(cur*1e6,2)+' μA');set('rc-fraction',fmt(frac,1)+'%');
+ var pts=[],maxT=Math.max(5*tau,.1);for(var i=0;i<=50;i++){var x=i/50*maxT,y=rcMode==='charge'?V*(1-Math.exp(-x/tau)):V*Math.exp(-x/tau);pts.push((42+i*8.7)+','+(178-y/Math.max(V,.001)*145))}
+ var graph='<line x1="42" y1="178" x2="480" y2="178" class="axis"/><line x1="42" y1="22" x2="42" y2="178" class="axis"/><polyline points="'+pts.join(' ')+'" fill="none" stroke="#57d7e8" stroke-width="3"/><line x1="'+(42+t/maxT*435)+'" y1="22" x2="'+(42+t/maxT*435)+'" y2="178" stroke="#f4c76b" stroke-dasharray="4 4"/><text x="44" y="15">Vc (V)</text><text x="475" y="202" text-anchor="end">Time</text><text x="49" y="195">0</text><text x="475" y="35" text-anchor="end">'+(rcMode==='charge'?'Charging':'Discharging')+'</text>';
+ byId('rc-visual').innerHTML=svgWrap(graph,'Capacitor voltage curve over time');
+ set('rc-observe',rcMode==='charge'?'Charging: after one time constant, Vc reaches about 63.2% of its final value. After about 5τ it is nearly fully charged.':'Discharging: after one time constant, about 36.8% of the initial voltage remains. After about 5τ it is nearly discharged.');
+ byId('rc-charge').setAttribute('aria-pressed',String(rcMode==='charge'));byId('rc-discharge').setAttribute('aria-pressed',String(rcMode==='discharge'));
+}
+['rc-resistance','rc-capacitance','rc-voltage','rc-time'].forEach(function(id){range(id,updateRC)});
+byId('rc-charge').onclick=function(){rcMode='charge';updateRC()};byId('rc-discharge').onclick=function(){rcMode='discharge';updateRC()};updateRC();
+
+function updateLens(){
+ var f=+byId('ln-focal').value,d=+byId('ln-object').value,h=+byId('ln-height').value,u=-d,den=1/f+1/u,v=Math.abs(den)<1e-9?Infinity:1/den,m=Number.isFinite(v)?v/u:Infinity,hi=m*h;
+ set('ln-focal-out',fmt(f,0)+' cm');set('ln-object-out',fmt(d,0)+' cm');set('ln-height-out',fmt(h,1)+' cm');
+ set('ln-image',Number.isFinite(v)?fmt(v,1)+' cm':'At infinity');set('ln-mag',Number.isFinite(m)?fmt(m,2):'Very large');set('ln-image-height',Number.isFinite(hi)?fmt(hi,1)+' cm':'Very large');
+ var nature=!Number.isFinite(v)?'At infinity':v>0?'Real, inverted':'Virtual, upright';set('ln-nature',nature);
+ var obs;if(!Number.isFinite(v))obs='The object is at the principal focus; refracted rays emerge parallel and the image is at infinity.';else if(d>2*f)obs='Object beyond 2f: image forms between f and 2f; it is real, inverted and diminished.';else if(Math.abs(d-2*f)<.01)obs='Object at 2f: image forms at 2f and is real, inverted and the same size.';else if(d>f)obs='Object between f and 2f: image forms beyond 2f; it is real, inverted and enlarged.';else obs='Object inside f: image is virtual, upright and enlarged on the same side as the object.';set('ln-observe',obs);
+ var scale=3.1,ox=260-d*scale,ix=Number.isFinite(v)?260+v*scale:475;ox=Math.max(55,Math.min(220,ox));ix=Math.max(300,Math.min(470,ix));
+ var objectTop=110-h*12, imageTop=110-(Number.isFinite(hi)?Math.max(-70,Math.min(70,hi*12)):0);
+ var lens='<line x1="30" y1="110" x2="490" y2="110" class="axis"/><path d="M260 25 Q225 110 260 195 Q295 110 260 25" class="lens"/><line x1="229" y1="110" x2="229" y2="116" class="axis"/><line x1="291" y1="110" x2="291" y2="116" class="axis"/><text x="260" y="215" text-anchor="middle">Converging lens</text><text x="229" y="128" text-anchor="middle">F</text><text x="291" y="128" text-anchor="middle">F</text><line x1="'+ox+'" y1="110" x2="'+ox+'" y2="'+objectTop+'" stroke="#f4c76b" stroke-width="4"/><path d="M'+(ox-5)+' '+(objectTop+8)+' L'+ox+' '+objectTop+' L'+(ox+5)+' '+(objectTop+8)+'" stroke="#f4c76b" fill="none"/>';
+ if(Number.isFinite(v)){lens+='<line x1="260" y1="110" x2="'+ix+'" y2="'+imageTop+'" stroke="#f39abb" stroke-width="3" '+(v<0?'stroke-dasharray="5 4"':'')+'/><line x1="'+ox+'" y1="'+objectTop+'" x2="260" y2="'+objectTop+'" class="ray"/><line x1="260" y1="'+objectTop+'" x2="'+ix+'" y2="'+imageTop+'" class="ray"/><line x1="'+ox+'" y1="'+objectTop+'" x2="260" y2="110" class="ray2"/><line x1="260" y1="110" x2="'+ix+'" y2="'+imageTop+'" class="ray2"/>'}
+ lens+='<text x="'+ox+'" y="95" text-anchor="middle">Object</text><text x="'+ix+'" y="95" text-anchor="middle">Image</text>';
+ byId('ln-visual').innerHTML=svgWrap(lens,'Schematic converging lens ray diagram; not to scale');
+}
+['ln-focal','ln-object','ln-height'].forEach(function(id){range(id,updateLens)});updateLens();
+
+function updateMagnetic(){
+ var q=+byId('mg-charge').value,v=+byId('mg-speed').value*1e5,B=+byId('mg-field').value,theta=+byId('mg-angle').value,force=Math.abs(q)*1e-6*v*B*Math.sin(theta*Math.PI/180);
+ set('mg-charge-out',(q>0?'+':'')+fmt(q,1)+' μC');set('mg-speed-out',fmt(v/1e5,1)+' × 10⁵ m/s');set('mg-field-out',fmt(B,2)+' T');set('mg-angle-out',fmt(theta,0)+'°');
+ set('mg-force',force>=1?fmt(force,3)+' N':force>=.001?fmt(force*1000,3)+' mN':fmt(force*1e6,3)+' μN');
+ var dir=force<1e-12?'Zero force':q<0?'Opposite to v × B':'Along v × B';set('mg-direction',dir);
+ var a=theta*Math.PI/180,x2=260+130*Math.cos(a),y2=110-130*Math.sin(a);
+ var svg='<line x1="60" y1="110" x2="460" y2="110" class="axis"/><line x1="260" y1="190" x2="260" y2="25" class="axis"/><line x1="260" y1="110" x2="'+x2+'" y2="'+y2+'" stroke="#57d7e8" stroke-width="4"/><path d="M'+(x2-9)+' '+(y2+3)+' L'+x2+' '+y2+' L'+(x2-2)+' '+(y2+10)+'" fill="none" stroke="#57d7e8" stroke-width="2"/><line x1="260" y1="110" x2="410" y2="110" stroke="#f4c76b" stroke-width="3"/><text x="415" y="103">B direction</text><text x="'+(x2+8)+'" y="'+(y2-8)+'">v</text><text x="270" y="27">θ = '+theta+'°</text><circle cx="260" cy="110" r="5" fill="#6de0b2"/>';
+ byId('mg-visual').innerHTML=svgWrap(svg,'Velocity vector at an angle to magnetic field');
+ set('mg-observe',theta===0||theta===180?'Velocity is parallel or antiparallel to the field, so sin θ = 0 and magnetic force vanishes.':theta===90?'Velocity is perpendicular to the field; sin θ = 1 and the force is maximum.':'Force varies as sin θ. The magnitude is unchanged if the sign of the charge is reversed, but the direction reverses.');
+}
+['mg-charge','mg-speed','mg-field','mg-angle'].forEach(function(id){range(id,updateMagnetic)});updateMagnetic();
 })();
 </script>
 
